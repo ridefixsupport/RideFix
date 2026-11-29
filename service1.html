@@ -48,7 +48,7 @@
   window.bookService = function() {
     const phone = localStorage.getItem('ridefix_phone');
     if (!phone) { if(confirm("Please login to book this service?")) window.location.href='login2.html'; return; }
-    window.location.href = 'booking.html';
+    window.location.href = 'booking1.html';
   };
   
   document.addEventListener('DOMContentLoaded', loadService);
