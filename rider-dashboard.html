@@ -1,0 +1,790 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RideFix Rider Dashboard</title>
+
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/lucide@latest"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#080b0a;color:#f4f7f5;font-family:'Plus Jakarta Sans',sans-serif}
+button,input,select{font:inherit}
+button{cursor:pointer}
+.hidden{display:none!important}
+.page{max-width:1100px;margin:auto;padding:20px}
+.header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 0 22px}
+.logo{display:flex;align-items:center;gap:10px;font-size:21px;font-weight:800}
+.logo-icon{width:43px;height:43px;display:grid;place-items:center;border-radius:14px;background:#10b981;color:#06130d}
+.muted{color:#94a39b}
+.card{background:#101613;border:1px solid #24332b;border-radius:20px;padding:20px;margin-bottom:16px}
+.hero{background:linear-gradient(130deg,#123d2b,#101613 65%);border:1px solid #236344;border-radius:24px;padding:25px;margin-bottom:18px}
+.hero h1{font-size:clamp(24px,5vw,34px);font-weight:800;margin:9px 0}
+.pill{display:inline-flex;align-items:center;gap:6px;background:#173c2b;color:#6ee7b7;border:1px solid #276647;border-radius:30px;padding:7px 11px;font-size:12px;font-weight:700}
+.grid-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:18px}
+.stat{background:#101613;border:1px solid #24332b;border-radius:17px;padding:16px}
+.stat-label{font-size:12px;color:#94a39b}
+.stat-number{font-size:26px;font-weight:800;margin-top:8px}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:15px}
+.section-head h2{font-size:19px;font-weight:800;margin:0}
+.field{width:100%;background:#090e0b;color:#f4f7f5;border:1px solid #2b3931;border-radius:12px;padding:12px;outline:none}
+.field:focus{border-color:#10b981}
+.filters{display:grid;grid-template-columns:1fr 190px;gap:10px;margin-bottom:15px}
+.booking{background:#0c120e;border:1px solid #29382f;border-radius:18px;padding:17px;margin-bottom:13px}
+.booking-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.booking-title{font-weight:800;font-size:16px;overflow-wrap:anywhere}
+.booking-id{font-size:12px;color:#91a197;margin-top:5px;overflow-wrap:anywhere}
+.status{font-size:11px;font-weight:800;padding:6px 9px;border-radius:30px;white-space:nowrap;background:#27332c;color:#cbd5ce}
+.status.assigned{background:#173a2a;color:#6ee7b7}
+.status.progress{background:#3b3018;color:#fcd34d}
+.status.completed{background:#173b39;color:#67e8f9}
+.booking-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:17px 0}
+.info-label{font-size:11px;color:#829188;margin-bottom:5px;text-transform:uppercase;letter-spacing:.5px}
+.info-value{font-size:13px;overflow-wrap:anywhere;line-height:1.5}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}
+.btn{border:1px solid #334238;border-radius:11px;padding:10px 13px;background:#18211b;color:white;font-size:12px;font-weight:800;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.btn-primary{background:#10b981;color:#06130d;border-color:#10b981}
+.btn-danger{background:#351a1a;color:#fca5a5;border-color:#673131}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.empty{text-align:center;padding:38px 15px;color:#94a39b}
+.notice{border-radius:12px;padding:13px;margin-bottom:14px;font-size:13px;line-height:1.5}
+.notice-error{background:#381c1c;color:#fecaca;border:1px solid #713434}
+.notice-info{background:#132b20;color:#a7f3d0;border:1px solid #28563d}
+.profile-row{display:flex;align-items:center;gap:13px}
+.avatar{width:48px;height:48px;border-radius:16px;background:#163c2b;color:#6ee7b7;display:grid;place-items:center;font-size:20px;font-weight:800}
+.footer{text-align:center;color:#66756b;font-size:11px;padding:18px 0 28px}
+@media(max-width:650px){
+.page{padding:13px}
+.grid-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.stat{padding:13px}
+.stat-number{font-size:23px}
+.hero{padding:20px}
+.card{padding:15px}
+.filters{grid-template-columns:1fr}
+.booking-grid{grid-template-columns:1fr 1fr;gap:13px}
+.header{padding-top:8px}
+}
+</style>
+</head>
+
+<body>
+<div class="page">
+
+<header class="header">
+  <div class="logo">
+    <div class="logo-icon"><i data-lucide="bike"></i></div>
+    <span>Ride<span style="color:#10b981">Fix</span>
+      <span style="font-size:11px;color:#94a39b;display:block;font-weight:600">RIDER PARTNER</span>
+    </span>
+  </div>
+  <button class="btn" id="refreshBtn" type="button">
+    <i data-lucide="refresh-cw" width="15"></i> Refresh
+  </button>
+</header>
+
+<div id="notice" class="notice notice-info">Checking your rider account...</div>
+
+<section id="dashboard" class="hidden">
+
+  <div class="hero">
+    <span class="pill"><i data-lucide="shield-check" width="14"></i> VERIFIED RIDER PORTAL</span>
+    <h1>Hello, <span id="riderName">Rider</span> 👋</h1>
+    <p class="muted" style="margin:0 0 15px">Manage your assigned jobs and update your service progress.</p>
+    <div style="display:flex;gap:9px;flex-wrap:wrap">
+      <span class="pill" id="riderNumber">Rider ID: —</span>
+      <span class="pill" id="riderStatus">Approved</span>
+    </div>
+  </div>
+
+  <div class="grid-stats">
+    <div class="stat"><div class="stat-label">Total Assigned</div><div class="stat-number" id="totalJobs">0</div></div>
+    <div class="stat"><div class="stat-label">New Jobs</div><div class="stat-number" id="newJobs">0</div></div>
+    <div class="stat"><div class="stat-label">In Progress</div><div class="stat-number" id="progressJobs">0</div></div>
+    <div class="stat"><div class="stat-label">Completed</div><div class="stat-number" id="completedJobs">0</div></div>
+  </div>
+
+  <section class="card">
+    <div class="section-head">
+      <h2>My Profile</h2>
+      <i data-lucide="user-round" color="#10b981"></i>
+    </div>
+    <div class="profile-row">
+      <div class="avatar" id="avatar">R</div>
+      <div style="min-width:0">
+        <div id="profileName" style="font-weight:800">Rider</div>
+        <div class="muted" id="profilePhone" style="font-size:13px;margin-top:5px">—</div>
+        <div class="muted" id="profileId" style="font-size:12px;margin-top:4px">—</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="section-head">
+      <h2>My Bookings</h2>
+      <span id="bookingCount" class="pill">0 bookings</span>
+    </div>
+
+    <div class="filters">
+      <input id="searchInput" class="field" type="search" placeholder="Search booking, customer, phone...">
+      <select id="statusFilter" class="field">
+        <option value="all">All Bookings</option>
+        <option value="assigned">New / Assigned</option>
+        <option value="progress">In Progress</option>
+        <option value="completed">Completed</option>
+      </select>
+    </div>
+
+    <div id="bookingList"><div class="empty">Loading bookings...</div></div>
+  </section>
+</section>
+
+<div class="footer">RIDEFIX PARTNER PORTAL · Built for riders. Designed for the road.</div>
+</div>
+
+<script type="module">
+import { initializeApp }
+from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+
+import { getFirestore, doc, getDoc }
+from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+import { getDatabase, ref, onValue, update, get }
+from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDyAqz5_6-i7xIlPAdMUBhdVCZwV262Prw",
+  authDomain: "ridefix-final.firebaseapp.com",
+  projectId: "ridefix-final",
+  storageBucket: "ridefix-final.firebasestorage.app",
+  messagingSenderId: "175554582400",
+  appId: "1:175554582400:web:f40c9b80354d6963ab1365",
+  measurementId: "G-EMCTJE6773",
+  databaseURL: "https://ridefix-final-default-rtdb.firebaseio.com"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const rtdb = getDatabase(app);
+const $ = id => document.getElementById(id);
+
+const phone = (localStorage.getItem("ridefix_rider_phone") || "")
+  .replace(/\D/g, "").replace(/^91(?=\d{10}$)/, "");
+
+const loggedIn = localStorage.getItem("ridefix_rider_logged_in") === "true";
+
+let riderData = null;
+let allBookings = [];
+let unsubscribeBookings = null;
+let busyBookings = new Set();
+let riderLocationWatchId = null;
+let activeTrackingBookingId = null;
+let lastLocationWriteAt = 0;
+
+function showNotice(message, type = "info") {
+  $("notice").textContent = message;
+  $("notice").className = "notice " +
+    (type === "error" ? "notice-error" : "notice-info");
+  $("notice").classList.remove("hidden");
+}
+
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+  })[char]);
+}
+
+function normal(value) {
+  return String(value || "").trim().toLowerCase();
+}
+
+function getBookingStatus(booking) {
+  const riderStatus = normal(booking.riderStatus);
+  const status = normal(booking.status);
+  const bookingStatus = normal(booking.bookingStatus);
+
+  if (["completed","complete","done"].includes(riderStatus) ||
+      ["completed","complete","done"].includes(status) ||
+      ["completed","complete","done"].includes(bookingStatus)) {
+    return "completed";
+  }
+
+  if (["arrived","reached","on-the-way","on the way","en route",
+       "in-progress","in progress","started","working"].includes(riderStatus) ||
+      ["in-progress","in progress","started","working"].includes(status) ||
+      ["in-progress","in progress","started","working"].includes(bookingStatus)) {
+    return "progress";
+  }
+
+  return "assigned";
+}
+
+function statusLabel(status) {
+  if (status === "completed") return "COMPLETED";
+  if (status === "progress") return "IN PROGRESS";
+  return "ASSIGNED";
+}
+
+function field(booking, keys, fallback = "Not provided") {
+  for (const key of keys) {
+    if (booking[key] !== undefined && booking[key] !== null &&
+        String(booking[key]).trim() !== "") return booking[key];
+  }
+  return fallback;
+}
+
+function getAddress(b) {
+  return field(b, ["address","fullAddress","customerAddress","locationAddress","serviceAddress"]);
+}
+
+function getCustomerCoordinates(b) {
+  const lat = Number(b.latitude ?? b.lat ?? b.customerLatitude ??
+    b.customerLat ?? b.location?.latitude ?? b.location?.lat);
+  const lng = Number(b.longitude ?? b.lng ?? b.customerLongitude ??
+    b.customerLng ?? b.location?.longitude ?? b.location?.lng);
+
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) ||
+      lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
+
+  return {lat,lng};
+}
+
+/* LIVE RIDER GPS TRACKING */
+
+const ARRIVAL_RADIUS_METERS = 80;
+
+function distanceInMeters(lat1,lon1,lat2,lon2) {
+  const R = 6371000;
+  const rad = d => d * Math.PI / 180;
+  const dLat = rad(lat2-lat1);
+  const dLon = rad(lon2-lon1);
+  const a = Math.sin(dLat/2)**2 +
+    Math.cos(rad(lat1))*Math.cos(rad(lat2))*Math.sin(dLon/2)**2;
+  return R * 2 * Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
+}
+
+function stopRiderLocationTracking() {
+  if (riderLocationWatchId !== null && navigator.geolocation) {
+    navigator.geolocation.clearWatch(riderLocationWatchId);
+  }
+  riderLocationWatchId = null;
+  activeTrackingBookingId = null;
+}
+
+function startRiderLocationTracking(item) {
+  if (!navigator.geolocation) {
+    alert("GPS is not supported by this browser.");
+    return;
+  }
+  if (!window.isSecureContext) {
+    alert("GPS requires HTTPS. Open RideFix using its HTTPS website URL.");
+    return;
+  }
+  if (riderLocationWatchId !== null && activeTrackingBookingId === item.path) return;
+
+  stopRiderLocationTracking();
+  activeTrackingBookingId = item.path;
+  lastLocationWriteAt = 0;
+  const bookingRef = ref(rtdb,item.path);
+
+  showNotice("Waiting for rider GPS location permission...");
+
+  riderLocationWatchId = navigator.geolocation.watchPosition(
+    async position => {
+      if (activeTrackingBookingId !== item.path) return;
+
+      const lat = position.coords.latitude;
+      const lng = position.coords.longitude;
+      const accuracy = position.coords.accuracy;
+      const now = Date.now();
+
+      if (now-lastLocationWriteAt < 5000) return;
+      lastLocationWriteAt = now;
+
+      const customer = getCustomerCoordinates(item.data);
+      let nextStatus = "on-the-way";
+      let distance = null;
+
+      if (customer) {
+        distance = distanceInMeters(lat,lng,customer.lat,customer.lng);
+        if (distance <= ARRIVAL_RADIUS_METERS && accuracy <= 50) {
+          nextStatus = "arrived";
+        }
+      }
+
+      try {
+        await update(bookingRef,{
+          riderStatus:nextStatus,
+          riderLocation:{lat,lng,accuracy,updatedAt:now},
+          riderLocationUpdatedAt:now,
+          riderStatusUpdatedAt:now,
+          riderStatusUpdatedBy:phone,
+          ...(distance !== null ? {riderDistanceMeters:Math.round(distance)} : {})
+        });
+
+        showNotice(nextStatus === "arrived"
+          ? "Customer location reached. Status updated to Rider Arrived."
+          : "Live GPS sharing is active. Rider is on the way.");
+      } catch(error) {
+        console.error("GPS update failed:",error);
+        showNotice("Could not update rider location. Check Firebase Database rules.","error");
+      }
+    },
+    error => {
+      console.error("GPS error:",error);
+      const messages = {
+        1:"Location permission denied. Allow location access in browser settings.",
+        2:"GPS location unavailable. Check device location settings.",
+        3:"GPS request timed out. Try moving to an open area."
+      };
+      showNotice(messages[error.code] || "Could not get GPS location.","error");
+    },
+    {enableHighAccuracy:true,maximumAge:3000,timeout:20000}
+  );
+}
+
+/* 
+          
+          
+          
+          
+          
+          
+          
+          
+          
+          
+          
+          
+          BOOKING DETAILS */
+
+function getCustomerName(b) {
+  return field(b,["customerName","name","userName","fullName"],"Customer");
+}
+function getCustomerPhone(b) {
+  return String(field(b,["customerPhone","phone","mobile","mobileNumber","userPhone","phoneNumber"],""))
+    .replace(/\s+/g,"");
+}
+function getService(b) {
+  return field(b,["serviceName","service","serviceType","category"],"Bike Service");
+}
+function matchesRider(b) {
+  const assignedId = String(b.assignedRiderId || "").replace(/\D/g,"");
+  const assignedPhone = String(b.assignedRiderPhone || "").replace(/\D/g,"");
+  return assignedId === phone || assignedPhone === phone;
+}
+function getDateText(value) {
+  if (!value) return "Not provided";
+  if (typeof value === "number") {
+    const d = new Date(value);
+    if (!Number.isNaN(d.getTime())) return d.toLocaleString();
+  }
+  if (typeof value === "string") return value;
+  if (typeof value === "object" && value.seconds) {
+    return new Date(value.seconds*1000).toLocaleString();
+  }
+  return "Not provided";
+}
+
+function renderBookings() {
+  const query = normal($("searchInput").value);
+  const filter = $("statusFilter").value;
+
+  const filtered = allBookings.filter(item => {
+    const b = item.data;
+    const status = getBookingStatus(b);
+    if (filter !== "all" && status !== filter) return false;
+
+    const searchable = [
+      item.id,getCustomerName(b),getCustomerPhone(b),getService(b),
+      getAddress(b),b.registrationNumber,b.vehicleNumber,b.bookingId,b.bikeModel
+    ].join(" ").toLowerCase();
+
+    return searchable.includes(query);
+  });
+
+  $("bookingCount").textContent = filtered.length +
+    (filtered.length === 1 ? " booking" : " bookings");
+
+  if (!filtered.length) {
+    $("bookingList").innerHTML = `
+      <div class="empty">
+        <div style="font-size:34px;margin-bottom:10px">📭</div>
+        <div style="font-weight:800;color:#e5ece7;margin-bottom:6px">No bookings found</div>
+        <div>Assigned bookings will appear here automatically.</div>
+      </div>`;
+    return;
+  }
+
+  $("bookingList").innerHTML = filtered.map(item => {
+    const b = item.data;
+    const status = getBookingStatus(b);
+    const customer = getCustomerName(b);
+    const customerPhone = getCustomerPhone(b);
+    const service = getService(b);
+    const address = getAddress(b);
+    const bookingId = field(b,["bookingId","id"],item.id);
+    const bike = field(b,["bikeModel","vehicleModel","bike","vehicle"]);
+    const registration = field(b,["registrationNumber","vehicleNumber","bikeNumber","registration"]);
+    const problem = field(b,["problem","issue","description","customerProblem"]);
+    const date = getDateText(field(b,["bookingDate","createdAt","date","scheduledAt","timestamp"],""));
+    const amount = field(b,["amount","totalAmount","price","serviceAmount"]);
+    const payment = field(b,["paymentStatus","payment_status"],"Not specified");
+    const safeId = escapeHTML(item.id);
+    const coordinates = getCustomerCoordinates(b);
+
+    const mapUrl = coordinates
+      ? `https://www.google.com/maps/dir/?api=1&destination=${coordinates.lat},${coordinates.lng}`
+      : address !== "Not provided"
+        ? "https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(address)
+        : "";
+
+    const phoneLink = customerPhone.replace(/[^\d+]/g,"");
+    let actionButtons = "";
+
+    if (status === "assigned") {
+      actionButtons = `
+        <button class="btn btn-primary" data-action="start" data-key="${safeId}"
+          ${busyBookings.has(item.path) ? "disabled" : ""}>
+          <i data-lucide="play" width="14"></i> Start Job
+        </button>`;
+    } else if (status === "progress") {
+      actionButtons = `
+        <button class="btn btn-primary" data-action="complete" data-key="${safeId}"
+          ${busyBookings.has(item.path) ? "disabled" : ""}>
+          <i data-lucide="check-circle" width="14"></i> Request Completion OTP
+        </button>`;
+    } else {
+      actionButtons = `<span class="pill"><i data-lucide="check" width="13"></i> Job Finished</span>`;
+    }
+
+    return `
+      <article class="booking">
+        <div class="booking-top">
+          <div style="min-width:0">
+            <div class="booking-title">${escapeHTML(service)}</div>
+            <div class="booking-id">Booking ID: ${escapeHTML(bookingId)}</div>
+          </div>
+          <span class="status ${status}">${statusLabel(status)}</span>
+        </div>
+
+        <div class="booking-grid">
+          <div><div class="info-label">Customer</div><div class="info-value">${escapeHTML(customer)}</div></div>
+          <div><div class="info-label">Phone</div><div class="info-value">${escapeHTML(customerPhone || "Not provided")}</div></div>
+          <div><div class="info-label">Bike / Vehicle</div><div class="info-value">${escapeHTML(bike)}</div></div>
+          <div><div class="info-label">Registration Number</div><div class="info-value">${escapeHTML(registration)}</div></div>
+          <div><div class="info-label">Booking Time</div><div class="info-value">${escapeHTML(date)}</div></div>
+          <div><div class="info-label">Amount</div><div class="info-value">${escapeHTML(amount)}</div></div>
+          <div><div class="info-label">Payment Status</div><div class="info-value">${escapeHTML(payment)}</div></div>
+          <div><div class="info-label">Problem</div><div class="info-value">${escapeHTML(problem)}</div></div>
+          <div style="grid-column:1/-1"><div class="info-label">Service Address</div><div class="info-value">${escapeHTML(address)}</div></div>
+        </div>
+
+        ${b.completionRequested && status !== "completed" ? `
+          <div class="notice notice-info">
+            Completion OTP requested. Ask the customer to open their RideFix booking page and provide the OTP.
+          </div>` : ""}
+
+        <div class="actions">
+          ${phoneLink ? `<a class="btn" href="tel:${escapeHTML(phoneLink)}"><i data-lucide="phone" width="14"></i> Call Customer</a>` : ""}
+          ${mapUrl ? `<a class="btn" href="${escapeHTML(mapUrl)}" target="_blank" rel="noopener noreferrer"><i data-lucide="map-pin" width="14"></i> Open Maps</a>` : ""}
+          ${actionButtons}
+        </div>
+      </article>`;
+  }).join("");
+
+  lucide.createIcons();
+}
+
+function updateStats() {
+  $("totalJobs").textContent = allBookings.length;
+  $("newJobs").textContent = allBookings.filter(x => getBookingStatus(x.data) === "assigned").length;
+  $("progressJobs").textContent = allBookings.filter(x => getBookingStatus(x.data) === "progress").length;
+  $("completedJobs").textContent = allBookings.filter(x => getBookingStatus(x.data) === "completed").length;
+}
+
+/* REALTIME BOOKINGS LISTENER */
+
+function listenToBookings() {
+  if (unsubscribeBookings) {
+    unsubscribeBookings();
+    unsubscribeBookings = null;
+  }
+
+  $("bookingList").innerHTML = '<div class="empty">Loading your assigned bookings...</div>';
+
+  unsubscribeBookings = onValue(ref(rtdb,"bookings"),snapshot => {
+    const value = snapshot.val() || {};
+    const found = [];
+
+    Object.entries(value).forEach(([key,item]) => {
+      if (!item || typeof item !== "object") return;
+
+      if (matchesRider(item)) {
+        found.push({id:key,data:item,path:"bookings/"+key});
+        return;
+      }
+
+      Object.entries(item).forEach(([nestedKey,nestedItem]) => {
+        if (!nestedItem || typeof nestedItem !== "object") return;
+        if (matchesRider(nestedItem)) {
+          found.push({
+            id:nestedKey,
+            data:nestedItem,
+            path:"bookings/"+key+"/"+nestedKey
+          });
+        }
+      });
+    });
+
+    const unique = new Map();
+    found.forEach(item => unique.set(item.path,item));
+    allBookings = [...unique.values()];
+
+    updateStats();
+    renderBookings();
+    $("notice").classList.add("hidden");
+    $("dashboard").classList.remove("hidden");
+  },error => {
+    console.error("Bookings listener error:",error);
+    showNotice("Unable to load bookings. Check internet and Firebase Database read permissions.","error");
+  });
+}
+
+/* START JOB / OTP-VERIFIED COMPLETION */
+
+async function updateJobStatus(bookingId,newStatus) {
+  const item = allBookings.find(x => x.id === bookingId);
+  if (!item) {
+    alert("Booking not found. Please refresh the dashboard.");
+    return;
+  }
+
+  if (busyBookings.has(item.path)) return;
+
+  if (!matchesRider(item.data)) {
+    alert("This booking is not assigned to your rider account.");
+    return;
+  }
+
+  const bookingRef = ref(rtdb,item.path);
+
+  if (newStatus === "in-progress") {
+    const customer = getCustomerCoordinates(item.data);
+
+    if (!customer && !confirm(
+      "Customer GPS coordinates are missing. Automatic arrival detection will not work. Start sharing rider location anyway?"
+    )) return;
+
+    if (!confirm("Start this job and share your live location?")) return;
+
+    busyBookings.add(item.path);
+    renderBookings();
+
+    try {
+      await update(bookingRef,{
+        riderStatus:"on-the-way",
+        status:"in-progress",
+        bookingStatus:"in-progress",
+        riderStatusUpdatedAt:Date.now(),
+        riderStatusUpdatedBy:phone
+      });
+
+      startRiderLocationTracking(item);
+    } catch(error) {
+      console.error("Start job failed:",error);
+      alert("Could not start job. Check Firebase Database rules.");
+    } finally {
+      busyBookings.delete(item.path);
+      renderBookings();
+    }
+    return;
+  }
+
+  if (newStatus !== "completed") return;
+
+  if (getBookingStatus(item.data) !== "progress") {
+    alert("Only an in-progress booking can be completed.");
+    return;
+  }
+
+  if (!confirm("Request the customer's completion OTP? The job will remain incomplete until verified.")) return;
+
+  busyBookings.add(item.path);
+  renderBookings();
+
+  try {
+    // Request the OTP. The customer page must be updated to generate it.
+    await update(bookingRef,{
+      completionRequested:true,
+      completionOtpStatus:"pending",
+      completionRequestedAt:Date.now(),
+      completionRequestedBy:phone
+    });
+
+    const enteredOtp = prompt(
+      "Ask the customer to open the RideFix booking page. Enter the OTP shown to the customer:"
+    );
+
+    if (enteredOtp === null || !enteredOtp.trim()) {
+      alert("OTP verification cancelled. Job remains incomplete.");
+      return;
+    }
+
+    const latestSnapshot = await get(bookingRef);
+    if (!latestSnapshot.exists()) {
+      alert("Booking not found in Firebase.");
+      return;
+    }
+
+    const latest = latestSnapshot.val() || {};
+    const savedOtp = latest.completionOtp ??
+      latest.completionOTP ??
+      latest.serviceOtp ??
+      latest.otp ??
+      "";
+
+    if (!latest.completionRequested) {
+      alert("Completion request missing. Please refresh and try again.");
+      return;
+    }
+
+    if (!String(savedOtp).trim()) {
+      alert("Customer OTP is not available. The customer booking page must first be updated to generate and display it. Job was not completed.");
+      return;
+    }
+
+    if (String(enteredOtp).trim() !== String(savedOtp).trim()) {
+      alert("Incorrect OTP. Job remains incomplete.");
+      return;
+    }
+
+    // Recheck assignment and status immediately before writing completion.
+    const verifySnapshot = await get(bookingRef);
+    if (!verifySnapshot.exists()) throw new Error("Booking disappeared.");
+
+    const verifyData = verifySnapshot.val() || {};
+    if (!matchesRider(verifyData)) {
+      throw new Error("Rider assignment changed.");
+    }
+
+    if (getBookingStatus(verifyData) === "completed") {
+      alert("This job is already completed.");
+      return;
+    }
+
+    const completedAt = Date.now();
+
+    await update(bookingRef,{
+      status:"completed",
+      bookingStatus:"completed",
+      riderStatus:"completed",
+      completionOtpStatus:"verified",
+      completionVerifiedAt:completedAt,
+      completedAt,
+      riderStatusUpdatedAt:completedAt,
+      riderStatusUpdatedBy:phone
+    });
+
+    stopRiderLocationTracking();
+    alert("OTP verified. Job marked as completed.");
+
+  } catch(error) {
+    console.error("Completion failed:",error);
+    alert("Could not complete the job. Check your internet connection and Firebase Database rules.");
+  } finally {
+    busyBookings.delete(item.path);
+    renderBookings();
+  }
+}
+
+$("bookingList").addEventListener("click",event => {
+  const button = event.target.closest("button[data-action]");
+  if (!button) return;
+
+  const item = allBookings.find(x => x.id === button.dataset.key);
+  if (!item) {
+    alert("Booking not found. Refresh the dashboard.");
+    return;
+  }
+
+  if (button.dataset.action === "start") {
+    updateJobStatus(item.id,"in-progress");
+  } else if (button.dataset.action === "complete") {
+    updateJobStatus(item.id,"completed");
+  }
+});
+
+$("searchInput").addEventListener("input",renderBookings);
+$("statusFilter").addEventListener("change",renderBookings);
+
+$("refreshBtn").addEventListener("click",() => {
+  if (!riderData) {
+    location.reload();
+    return;
+  }
+  listenToBookings();
+});
+
+/* VERIFY RIDER ACCOUNT */
+
+async function initializeDashboard() {
+  if (!loggedIn || !/^\d{10}$/.test(phone)) {
+    showNotice("Please log in using your verified rider mobile number.","error");
+    setTimeout(() => location.href = "rider-login.html",1200);
+    return;
+  }
+
+  try {
+    const riderSnap = await getDoc(doc(db,"riders",phone));
+
+    if (!riderSnap.exists()) {
+      showNotice("No rider registration found. Please complete rider registration.","error");
+      setTimeout(() => location.href = "rider-form.html",1600);
+      return;
+    }
+
+    riderData = riderSnap.data();
+
+    if (normal(riderData.status) !== "approved") {
+      showNotice("Your rider account is not approved. Please contact RideFix Admin.","error");
+      return;
+    }
+
+    const name = riderData.name || "Rider";
+    const number = riderData.riderNumber || "Not assigned";
+
+    $("riderName").textContent = name;
+    $("profileName").textContent = name;
+    $("profilePhone").textContent = "+91 " + phone;
+    $("riderNumber").textContent = "Rider ID: " + number;
+    $("profileId").textContent = "Rider ID: " + number;
+    $("avatar").textContent = name.trim().charAt(0).toUpperCase();
+    $("riderStatus").textContent = "Approved";
+
+    $("dashboard").classList.remove("hidden");
+    $("notice").classList.add("hidden");
+    listenToBookings();
+
+  } catch(error) {
+    console.error("Dashboard initialization error:",error);
+    showNotice("Could not verify your rider account. Check Firestore permissions and internet connection.","error");
+  }
+}
+
+window.addEventListener("pagehide",() => {
+  stopRiderLocationTracking();
+  if (unsubscribeBookings) {
+    unsubscribeBookings();
+    unsubscribeBookings = null;
+  }
+});
+
+lucide.createIcons();
+initializeDashboard();
+</script>
+</body>
+</html>

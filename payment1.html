@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#08090a">
+  <title>Payment · RideFix</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root{color-scheme:dark;--bg:#08090a;--panel:#111315;--green:#10b981;--muted:#a1a1aa}
+    *{box-sizing:border-box}
+    html{background:var(--bg);scroll-behavior:smooth}
+    body{margin:0;background:var(--bg);color:#fff;font-family:'Plus Jakarta Sans',sans-serif;-webkit-font-smoothing:antialiased}
+    button,input{font:inherit}
+    .page{width:100%;max-width:450px;min-height:100dvh;margin:0 auto;background:#08090a;overflow:hidden}
+    .back-btn{width:42px;height:42px;display:grid;place-items:center;border-radius:14px;background:#191b1e;border:1px solid #303236;color:#fff;transition:.2s}
+    .back-btn:active{transform:scale(.96)}
+    .panel{background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.075);border-radius:22px;padding:18px}
+    .eyebrow{color:#34d399;font-size:11px;font-weight:800;letter-spacing:.19em}
+    .muted{color:#92959c}
+    .qr-frame{width:min(100%,270px);aspect-ratio:1/1;padding:10px;border-radius:22px;background:#fff;border:1px solid rgba(16,185,129,.45);box-shadow:0 0 0 6px rgba(16,185,129,.06),0 14px 44px rgba(0,0,0,.28);margin-inline:auto;display:grid;place-items:center;overflow:hidden}
+    .qr-frame img{width:100%;height:100%;object-fit:contain;border-radius:12px}
+    .qr-placeholder{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;width:100%;height:100%;color:#333;background:#f7f8f7;text-align:center;padding:18px}
+    .qr-placeholder strong{font-size:14px}.qr-placeholder span{font-size:11px;line-height:1.5;color:#666}
+    .field{width:100%;background:#111315;border:1px solid rgba(255,255,255,.10);color:#fff;padding:16px;border-radius:15px;outline:none;transition:border-color .2s,box-shadow .2s;letter-spacing:.04em}
+    .field:focus{border-color:#10b981;box-shadow:0 0 0 3px rgba(16,185,129,.10)}
+    .field::placeholder{color:#666a70;letter-spacing:0}
+    .label{display:block;color:#a1a1aa;font-size:12px;font-weight:800;margin-bottom:9px}
+    .primary{width:100%;min-height:54px;border:0;border-radius:16px;padding:15px;background:#10b981;color:#03130e;font-size:14px;font-weight:900;display:flex;align-items:center;justify-content:center;gap:10px;transition:transform .15s,opacity .15s}
+    .primary:active{transform:scale(.985)}.primary:disabled{opacity:.48;cursor:not-allowed}
+    .timer{font-variant-numeric:tabular-nums;letter-spacing:.08em}
+    .timer.expired{color:#fb7185}
+    .overlay{position:fixed;inset:0;z-index:50;background:rgba(4,8,6,.82);backdrop-filter:blur(12px);display:none;align-items:center;justify-content:center;padding:22px}
+    .overlay.show{display:flex}
+    .modal{width:100%;max-width:390px;border-radius:26px;border:1px solid rgba(16,185,129,.22);background:#101311;padding:26px 22px;text-align:center;box-shadow:0 25px 80px #0009}
+    .spinner{width:54px;height:54px;border-radius:50%;border:3px solid rgba(16,185,129,.18);border-top-color:#10b981;animation:spin .9s linear infinite;margin:0 auto 18px}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .safe-bottom{padding-bottom:max(28px,env(safe-area-inset-bottom))}
+  </style>
+</head>
+<body>
+<div class="page">
+  <header class="px-5 pt-10 pb-5">
+    <button class="back-btn mb-6" type="button" id="back-btn" aria-label="Go back"><i data-lucide="arrow-left"></i></button>
+    <p class="eyebrow mb-2">RIDEFIX PREMIUM</p>
+    <div class="flex items-start justify-between gap-3">
+      <div class="min-w-0">
+        <h1 class="text-[30px] leading-tight font-extrabold tracking-tight">Secure Payment</h1>
+        <p class="muted text-sm mt-2 leading-relaxed">Complete your booking for roadside assistance.</p>
+      </div>
+      <div class="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/15 grid place-items-center shrink-0 mt-1">
+        <i data-lucide="shield-check" class="text-emerald-400" width="24" height="24"></i>
+      </div>
+    </div>
+  </header>
+
+  <main class="px-5 pb-10 safe-bottom">
+    <section class="panel mb-4">
+      <div class="flex items-center gap-3">
+        <div class="w-12 h-12 rounded-2xl bg-emerald-500/10 grid place-items-center shrink-0">
+          <i data-lucide="bike" class="text-emerald-400" width="23" height="23"></i>
+        </div>
+        <div class="flex-1 min-w-0">
+          <p class="muted text-xs">Selected service</p>
+          <h2 class="font-extrabold text-base mt-1">Breakdown Service</h2>
+          <p class="text-white/35 text-xs mt-1">Booking fee · Pay by UPI QR</p>
+        </div>
+        <span class="text-[10px] font-extrabold tracking-wider text-emerald-300 bg-emerald-400/10 border border-emerald-400/15 rounded-full px-2.5 py-1.5">₹99</span>
+      </div>
+      <div class="border-t border-white/[.08] mt-5 pt-4 flex items-center justify-between">
+        <span class="text-sm text-white/60">Total payable</span>
+        <span class="text-3xl font-extrabold tracking-tight text-emerald-400">₹99</span>
+      </div>
+    </section>
+
+    <section class="panel mb-4">
+      <div class="flex items-center justify-between gap-3 mb-5">
+        <div>
+          <h2 class="font-extrabold text-lg">Scan & Pay</h2>
+          <p class="muted text-xs mt-1">Scan the QR using any UPI app</p>
+        </div>
+        <div class="w-10 h-10 rounded-xl bg-white/[.04] grid place-items-center">
+          <i data-lucide="qr-code" class="text-emerald-400" width="21" height="21"></i>
+        </div>
+      </div>
+      <div class="qr-frame" id="qr-frame">
+        <div class="qr-placeholder" id="qr-placeholder">
+          <i data-lucide="qr-code" width="48" height="48"></i>
+          <strong>QR code image goes here</strong>
+          <span>Replace QR_IMAGE_URL in the HTML with your public QR image URL.</span>
+        </div>
+        <img id="payment-qr" alt="RideFix UPI payment QR code" hidden>
+      </div>
+      <div class="flex items-center justify-center gap-2 mt-5 text-xs text-white/60">
+        <i data-lucide="lock-keyhole" class="text-emerald-400" width="14" height="14"></i>
+        <span>Pay exactly <strong class="text-white">₹99</strong></span>
+      </div>
+      <div class="mt-5 rounded-2xl bg-black/30 border border-white/[.06] p-4 flex items-center justify-between gap-3">
+        <div>
+          <p class="text-[10px] uppercase tracking-widest font-extrabold text-white/40">Time remaining</p>
+          <p class="text-xs text-white/45 mt-1">Submit your transaction ID before expiry</p>
+        </div>
+        <div id="timer" class="timer text-2xl font-extrabold text-emerald-400">05:00</div>
+      </div>
+    </section>
+
+    <form id="payment-form" class="panel">
+      <div class="mb-5">
+        <label class="label" for="utr">UTR / Transaction ID *</label>
+        <input class="field" id="utr" name="utr" type="text" maxlength="100"
+          placeholder="Enter UTR / transaction ID" autocomplete="off" autocapitalize="characters"
+          spellcheck="false" required>
+        <p class="text-white/35 text-[11px] leading-relaxed mt-2">After paying, copy the UTR or transaction reference from your UPI app. Do not enter your UPI PIN.</p>
+      </div>
+      <button class="primary" id="submit-btn" type="submit">
+        <i data-lucide="check-circle-2" width="19" height="19"></i>
+        SUBMIT PAYMENT DETAILS
+      </button>
+      <p id="message" class="text-center text-xs text-white/50 leading-relaxed mt-4" role="status"></p>
+    </form>
+
+    <div class="mt-4 px-2 flex items-start gap-2.5">
+      <i data-lucide="info" class="text-emerald-400 shrink-0 mt-0.5" width="16" height="16"></i>
+      <p class="text-[11px] text-white/40 leading-relaxed">Submitting a transaction ID does not automatically confirm payment. RideFix will verify the transaction before confirming your booking.</p>
+    </div>
+    <p class="text-center text-white/20 text-[10px] font-bold tracking-wider mt-7">RIDEFIX PREMIUM · SECURE BOOKING</p>
+  </main>
+</div>
+
+<div class="overlay" id="verify-overlay" role="dialog" aria-modal="true" aria-labelledby="verify-title">
+  <div class="modal">
+    <div class="spinner" id="verify-spinner"></div>
+    <div class="w-14 h-14 rounded-2xl bg-emerald-500/10 grid place-items-center mx-auto mb-4" id="verify-icon" hidden>
+      <i data-lucide="check-check" class="text-emerald-400" width="28" height="28"></i>
+    </div>
+    <p class="eyebrow mb-2">RIDEFIX PAYMENT</p>
+    <h2 class="text-xl font-extrabold" id="verify-title">Payment Verifying...</h2>
+    <p class="text-sm text-white/50 leading-relaxed mt-3" id="verify-description">Your transaction reference has been submitted. Please wait for manual verification.</p>
+    <p class="text-[11px] text-white/30 mt-4" id="booking-reference"></p>
+    <button class="primary mt-6" id="close-btn" type="button">CLOSE</button>
+  </div>
+</div>
+
+<script type="module">
+  import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import { getDatabase, ref, get, update } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+  // Replace this with a direct, publicly accessible image URL for your real UPI QR.
+  const QR_IMAGE_URL = "https://i.ibb.co/0yJrYb3T/Screenshot-20261115-190752-Snapchat.png";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyDyAqz5_6-i7xIlPAdMUBhdVCZwV262Prw",
+    authDomain: "ridefix-final.firebaseapp.com",
+    databaseURL: "https://ridefix-final-default-rtdb.firebaseio.com",
+    projectId: "ridefix-final",
+    storageBucket: "ridefix-final.firebasestorage.app",
+    messagingSenderId: "175554582400",
+    appId: "1:175554582400:web:f40c9b80354d6963ab1365"
+  };
+
+  const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
+  const db = getDatabase(app);
+  const $ = id => document.getElementById(id);
+  const params = new URLSearchParams(location.search);
+  const bookingId = params.get("bookingId") || localStorage.getItem("ridefix_pending_booking_id") || "";
+  const phone = (localStorage.getItem("ridefix_pending_booking_phone") || localStorage.getItem("ridefix_phone") || "").trim();
+  const form = $("payment-form");
+  const submitBtn = $("submit-btn");
+  const message = $("message");
+  let expired = false;
+  let submitting = false;
+
+  if (window.lucide) lucide.createIcons();
+
+  $("back-btn").addEventListener("click", () => {
+    if (history.length > 1) history.back();
+    else location.href = "booking1.html";
+  });
+  $("close-btn").addEventListener("click", () => location.href = "index.html");
+
+  // Display QR image if configured and loadable.
+  if (QR_IMAGE_URL && !QR_IMAGE_URL.includes("https://i.ibb.co/0yJrYb3T/Screenshot-20261115-190752-Snapchat.png")) {
+    const qr = $("payment-qr");
+    qr.onload = () => {
+      qr.hidden = false;
+      $("qr-placeholder").hidden = true;
+    };
+    qr.onerror = () => {
+      qr.hidden = true;
+      $("qr-placeholder").hidden = false;
+    };
+    qr.src = https://i.ibb.co/0yJrYb3T/Screenshot-20261115-190752-Snapchat.png;
+  }
+
+  // Five-minute timer. Deadline persists through refresh for this booking.
+  const deadlineKey = "ridefix_payment_deadline_" + (bookingId || "current");
+  let deadline = Number(sessionStorage.getItem(deadlineKey) || 0);
+  if (!deadline || !Number.isFinite(deadline)) {
+    deadline = Date.now() + 5 * 60 * 1000;
+    sessionStorage.setItem(deadlineKey, String(deadline));
+  }
+  function updateTimer() {
+    const remaining = Math.max(0, deadline - Date.now());
+    const minutes = Math.floor(remaining / 60000);
+    const seconds = Math.floor((remaining % 60000) / 1000);
+    $("timer").textContent = String(minutes).padStart(2, "0") + ":" + String(seconds).padStart(2, "0");
+    if (remaining <= 0) {
+      expired = true;
+      $("timer").classList.add("expired");
+      if (!submitting) {
+        submitBtn.disabled = true;
+        message.textContent = "Payment session expired. Please go back and start the booking again.";
+      }
+      return;
+    }
+    setTimeout(updateTimer, 250);
+  }
+  updateTimer();
+
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (submitting) return;
+    const utr = $("utr").value.trim().replace(/\s+/g, "");
+    if (expired || Date.now() >= deadline) {
+      message.textContent = "Payment session expired. Please start the booking again.";
+      submitBtn.disabled = true;
+      return;
+    }
+    if (!/^[A-Za-z0-9-]{6,100}$/.test(utr)) {
+      message.textContent = "Enter a valid UTR / transaction ID (at least 6 characters).";
+      $("utr").focus();
+      return;
+    }
+    if (!/^[6-9]\d{9}$/.test(phone) || !bookingId) {
+      message.textContent = "Booking details were not found. Please return to booking and try again.";
+      return;
+    }
+
+    submitting = true;
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<i data-lucide="loader-circle" class="animate-spin" width="19" height="19"></i> SUBMITTING...';
+    if (window.lucide) lucide.createIcons();
+    message.textContent = "";
+
+    try {
+      const bookingRef = ref(db, "bookings/" + phone + "/" + bookingId);
+      const snap = await get(bookingRef);
+      if (!snap.exists()) throw new Error("BOOKING_NOT_FOUND");
+
+      const existing = snap.val() || {};
+      await update(bookingRef, {
+        service: "Breakdown Service",
+        serviceType: "breakdown",
+        amount: 99,
+        currency: "INR",
+        userPhone: phone,
+        paymentMethod: "UPI QR",
+        utr: utr,
+        transactionReference: utr,
+        paymentStatus: "verification_pending",
+        status: "payment_verification_pending",
+        paymentSubmittedAt: Date.now()
+      });
+
+      $("verify-spinner").hidden = true;
+      $("verify-icon").hidden = false;
+      $("verify-title").textContent = "Payment Verifying...";
+      $("verify-description").textContent = "Your transaction ID has been submitted. RideFix will verify the payment before confirming your booking.";
+      $("booking-reference").textContent = "Booking ID: " + bookingId;
+      $("verify-overlay").classList.add("show");
+      if (window.lucide) lucide.createIcons();
+    } catch (error) {
+      console.error("Payment submission failed:", error);
+      submitting = false;
+      submitBtn.disabled = expired;
+      submitBtn.innerHTML = '<i data-lucide="check-circle-2" width="19" height="19"></i> SUBMIT PAYMENT DETAILS';
+      if (window.lucide) lucide.createIcons();
+      message.textContent = error.message === "BOOKING_NOT_FOUND"
+        ? "Booking record was not found. Return to booking and create a new booking."
+        : "Could not submit payment details. Check your connection and try again.";
+    }
+  });
+</script>
+</body>
+</html>

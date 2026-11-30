@@ -1,0 +1,1056 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#080d12">
+<title>RideFix | Rider Registration</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+<style>
+:root {
+  --green: #27e6a0;
+  --bg: #080d12;
+  --muted: #82919b;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  min-height: 100vh;
+  padding: 26px 16px 35px;
+  background:
+    radial-gradient(ellipse at 50% 0%, #12463255, transparent 48%),
+    radial-gradient(ellipse at 100% 70%, #0b5b4430, transparent 40%),
+    var(--bg);
+  color: #f6faf8;
+  font-family: Inter, sans-serif;
+}
+
+.page {
+  max-width: 460px;
+  margin: auto;
+}
+
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 35px;
+}
+
+.brand {
+  display: flex;
+  gap: 11px;
+  align-items: center;
+}
+
+.brand-icon {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  color: var(--green);
+  background: linear-gradient(145deg,#174b37,#10251e);
+  border: 1px solid #2a7856;
+  font-size: 16px;
+  font-weight: 900;
+}
+
+.brand-name {
+  font-size: 22px;
+  font-weight: 900;
+  letter-spacing: -.9px;
+}
+
+.brand-name span,
+h1 span {
+  color: var(--green);
+}
+
+.brand-sub {
+  font-size: 9px;
+  color: #8b9c95;
+  letter-spacing: 2px;
+  margin-top: 4px;
+}
+
+.secure {
+  color: #9beacb;
+  background: #123426;
+  border: 1px solid #205b43;
+  border-radius: 30px;
+  padding: 8px 10px;
+  font-size: 9px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.hero {
+  margin-bottom: 24px;
+}
+
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--green);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 2.2px;
+  margin-bottom: 14px;
+}
+
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 12px var(--green);
+}
+
+h1 {
+  font-size: clamp(30px, 8vw, 39px);
+  line-height: 1.13;
+  letter-spacing: -1.8px;
+  font-weight: 900;
+}
+
+.hero p {
+  margin-top: 12px;
+  font-size: 13px;
+  line-height: 1.8;
+  color: #91a09f;
+}
+
+.progress-card {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 15px;
+  margin-bottom: 18px;
+  border-radius: 16px;
+  background: #ffffff06;
+  border: 1px solid #ffffff17;
+}
+
+.step-circle {
+  flex-shrink: 0;
+  height: 39px;
+  width: 39px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  color: var(--green);
+  background: #153b2c;
+  font-weight: 800;
+}
+
+.progress-copy {
+  flex: 1;
+}
+
+.progress-copy strong {
+  display: block;
+  font-size: 12px;
+  margin-bottom: 6px;
+}
+
+.progress-copy small {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.progress-track {
+  width: 100%;
+  height: 3px;
+  margin-top: 10px;
+  background: #27332f;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  width: 50%;
+  height: 100%;
+  background: var(--green);
+}
+
+.card {
+  padding: 23px 19px;
+  border-radius: 24px;
+  background: linear-gradient(150deg, #152129, #0d141a 75%);
+  border: 1px solid #ffffff13;
+  box-shadow: 0 25px 70px #0005, inset 0 1px #ffffff08;
+}
+
+.card-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 24px;
+  gap: 10px;
+}
+
+.card-heading h2 {
+  font-size: 19px;
+  margin-bottom: 7px;
+}
+
+.card-heading p {
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.card-mark {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #285840;
+  background: #143526;
+  border-radius: 13px;
+  color: var(--green);
+  font-weight: 900;
+}
+
+.field {
+  margin-bottom: 20px;
+}
+
+.label-row {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+label {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .7px;
+  color: #dbe6e2;
+}
+
+.optional {
+  font-size: 9px;
+  color: var(--muted);
+}
+
+.input-wrap {
+  position: relative;
+}
+
+.input-prefix {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 12px;
+  font-weight: 700;
+  color: #a1b0b4;
+}
+
+input {
+  width: 100%;
+  height: 54px;
+  border-radius: 14px;
+  border: 1px solid #2a383f;
+  background: #080f14;
+  color: #fff;
+  outline: none;
+  padding: 0 14px 0 45px;
+  font-family: inherit;
+  font-size: 13px;
+}
+
+input:focus {
+  border-color: #27e6a0a0;
+  box-shadow: 0 0 0 4px #27e6a010;
+}
+
+input[readonly] {
+  color: #b7f9dd;
+  border-color: #24503e;
+  background: #0d2119;
+  padding-right: 92px;
+}
+
+.verified {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 9px;
+  font-weight: 800;
+  color: var(--green);
+}
+
+.hint {
+  font-size: 10px;
+  line-height: 1.7;
+  color: #74848b;
+  margin-top: 9px;
+}
+
+.submit,
+.dashboard-btn {
+  width: 100%;
+  min-height: 56px;
+  border: none;
+  border-radius: 15px;
+  background: linear-gradient(100deg, #28e9a2, #12c987);
+  color: #052016;
+  font-family: inherit;
+  font-weight: 900;
+  font-size: 13px;
+  cursor: pointer;
+  transition: transform .2s, filter .2s;
+}
+
+.submit:active,
+.dashboard-btn:active {
+  transform: scale(.98);
+}
+
+.submit:disabled {
+  opacity: .55;
+  cursor: wait;
+}
+
+.terms {
+  display: flex;
+  gap: 10px;
+  margin-top: 18px;
+  padding: 13px;
+  border-radius: 12px;
+  background: #ffffff04;
+  border: 1px solid #ffffff08;
+}
+
+.terms-mark {
+  color: var(--green);
+  font-weight: 900;
+}
+
+.terms p {
+  font-size: 10px;
+  line-height: 1.8;
+  color: #87969d;
+}
+
+.terms strong {
+  color: #c9d7d1;
+}
+
+.message {
+  display: none;
+  margin-top: 16px;
+  padding: 14px;
+  border-radius: 12px;
+  font-size: 12px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.info {
+  display: block;
+  color: #b9e7ff;
+  background: #142b38;
+}
+
+.success {
+  display: block;
+  color: #a2f5ce;
+  background: #123428;
+}
+
+.error {
+  display: block;
+  color: #ffb3bc;
+  background: #351c23;
+}
+
+.status-card {
+  text-align: center;
+  padding: 28px 20px;
+}
+
+.status-mark {
+  width: 76px;
+  height: 76px;
+  display: grid;
+  place-items: center;
+  border-radius: 24px;
+  margin: 0 auto 20px;
+  background: #153b2c;
+  border: 1px solid #276647;
+  color: var(--green);
+  font-size: 25px;
+  font-weight: 900;
+}
+
+.status-card h2 {
+  font-size: 24px;
+  letter-spacing: -.8px;
+  margin-bottom: 12px;
+}
+
+.status-card p {
+  color: #92a09f;
+  font-size: 12px;
+  line-height: 1.9;
+}
+
+.rider-number {
+  color: var(--green);
+  font-size: 25px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  margin: 23px 0;
+  overflow-wrap: anywhere;
+}
+
+.dashboard-btn {
+  display: block;
+  text-decoration: none;
+  text-align: center;
+  line-height: 56px;
+  margin-top: 18px;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.footer {
+  margin-top: 25px;
+  text-align: center;
+  color: #59676f;
+  font-size: 10px;
+  line-height: 1.8;
+}
+
+.footer span {
+  color: #8ca198;
+}
+
+/* Approval celebration */
+#celebrationCanvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 99;
+}
+
+.celebrate .status-mark {
+  animation: pop .65s cubic-bezier(.2,1.7,.4,1) both;
+}
+
+.celebrate .status-card h2 {
+  animation: glow 1s ease-in-out 3;
+}
+
+@keyframes pop {
+  0% { transform: scale(.2) rotate(-35deg); opacity: 0; }
+  70% { transform: scale(1.15) rotate(8deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0); }
+}
+
+@keyframes glow {
+  0%,100% { text-shadow: 0 0 0 transparent; }
+  50% { text-shadow: 0 0 22px #27e6a0aa; }
+}
+
+@media (max-width: 360px) {
+  .secure { font-size: 8px; padding: 7px; }
+  .card { padding: 20px 15px; }
+  .brand-name { font-size: 20px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .celebrate .status-mark,
+  .celebrate .status-card h2 {
+    animation: none;
+  }
+}
+
+
+/* Smooth dashboard transition */
+body {
+  opacity: 1;
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+
+body.dashboard-leaving {
+  opacity: 0;
+  transform: scale(0.97);
+  filter: brightness(1.5);
+}
+
+#dashboardBtn {
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+#dashboardBtn:active {
+  transform: scale(0.96);
+}
+
+</style>
+</head>
+
+<body>
+<canvas id="celebrationCanvas" aria-hidden="true"></canvas>
+
+<div class="page">
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">RF</div>
+      <div>
+        <div class="brand-name">Ride<span>Fix</span></div>
+        <div class="brand-sub">RIDER PARTNER</div>
+      </div>
+    </div>
+    <div class="secure">PARTNER PORTAL</div>
+  </header>
+
+  <section class="hero">
+    <div class="eyebrow">
+      <span class="dot"></span>
+      YOUR NEXT RIDE STARTS HERE
+    </div>
+    <h1>Join the <span>RideFix</span><br>Partner Network.</h1>
+    <p>Set up your rider profile and take the first step towards becoming a RideFix partner.</p>
+  </section>
+
+  <div class="progress-card" id="progressCard">
+    <div class="step-circle">01</div>
+    <div class="progress-copy">
+      <strong>Rider profile setup</strong>
+      <small>Step 1 of 2 · Basic information</small>
+      <div class="progress-track">
+        <div class="progress-fill"></div>
+      </div>
+    </div>
+  </div>
+
+  <section class="card" id="formSection">
+    <div class="card-heading">
+      <div>
+        <h2>Personal details</h2>
+        <p>Enter your details to submit your application.</p>
+      </div>
+      <div class="card-mark">RF</div>
+    </div>
+
+    <form id="riderForm">
+      <div class="field">
+        <div class="label-row">
+          <label for="riderName">FULL NAME</label>
+          <span class="optional">Required</span>
+        </div>
+        <div class="input-wrap">
+          <input id="riderName" type="text"
+            placeholder="Enter your full name"
+            minlength="2" maxlength="80"
+            autocomplete="name" required
+            style="padding-left:15px">
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="label-row">
+          <label for="phone">MOBILE NUMBER</label>
+          <span class="optional">OTP verified</span>
+        </div>
+        <div class="input-wrap">
+          <span class="input-prefix">+91</span>
+          <input id="phone" type="tel"
+            placeholder="Verifying number..." readonly>
+          <span class="verified">VERIFIED</span>
+        </div>
+        <p class="hint">Your verified login number is linked to your rider profile.</p>
+      </div>
+
+      <button class="submit" id="saveBtn" type="submit">
+        Submit Application &nbsp; →
+      </button>
+      <div id="message" class="message"></div>
+    </form>
+
+    <div class="terms">
+      <div class="terms-mark">RF</div>
+      <p>
+        <strong>Application review</strong><br>
+        Your registration will remain pending until the RideFix admin reviews it.
+        Submission does not mean your account is approved.
+      </p>
+    </div>
+  </section>
+
+  <section class="card status-card hidden" id="statusSection">
+    <div class="status-mark" id="statusMark">RF</div>
+    <h2 id="statusTitle">Application status</h2>
+    <p id="statusText"></p>
+    <div class="rider-number" id="riderNumber"></div>
+    <div id="statusMessage" class="message"></div>
+
+    <a href="rider-dashboard.html" id="dashboardBtn"
+       class="dashboard-btn hidden">
+      Open Dashboard &nbsp; →
+    </a>
+  </section>
+
+  <footer class="footer">
+    <span>RIDEFIX PARTNER PORTAL</span><br>
+    Built for riders. Designed for the road.
+  </footer>
+</div>
+
+<script type="module">
+import { initializeApp }
+  from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+
+import {
+  getFirestore,
+  doc,
+  getDoc,
+  setDoc,
+  collection,
+  getDocs,
+  serverTimestamp,
+  onSnapshot
+} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDyAqz5_6-i7xIlPAdMUBhdVCZwV262Prw",
+  authDomain: "ridefix-final.firebaseapp.com",
+  projectId: "ridefix-final",
+  storageBucket: "ridefix-final.firebasestorage.app",
+  messagingSenderId: "175554582400",
+  appId: "1:175554582400:web:f40c9b80354d6963ab1365",
+  measurementId: "G-EMCTJE6773"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+const form = document.getElementById("riderForm");
+const formSection = document.getElementById("formSection");
+const statusSection = document.getElementById("statusSection");
+const progressCard = document.getElementById("progressCard");
+const nameInput = document.getElementById("riderName");
+const phoneInput = document.getElementById("phone");
+const saveBtn = document.getElementById("saveBtn");
+const message = document.getElementById("message");
+const dashboardBtn = document.getElementById("dashboardBtn");
+const canvas = document.getElementById("celebrationCanvas");
+const ctx = canvas.getContext("2d");
+
+const savedPhone = localStorage.getItem("ridefix_rider_phone") || "";
+const phone = savedPhone.replace(/\D/g, "")
+  .replace(/^91(?=\d{10}$)/, "");
+
+let submitting = false;
+let unsubscribeRider = null;
+let wasApproved = false;
+let celebrationTimer = null;
+let animationFrame = null;
+let particles = [];
+let celebrationEnd = 0;
+
+function showMessage(text, type = "info") {
+  message.textContent = text;
+  message.className = "message " + type;
+}
+
+function showStatus(mark, title, description, number = "", note = "", type = "info") {
+  formSection.classList.add("hidden");
+  progressCard.classList.add("hidden");
+  statusSection.classList.remove("hidden");
+
+  document.getElementById("statusMark").textContent = mark;
+  document.getElementById("statusTitle").textContent = title;
+  document.getElementById("statusText").textContent = description;
+  document.getElementById("riderNumber").textContent = number;
+
+  const box = document.getElementById("statusMessage");
+
+  if (note) {
+    box.textContent = note;
+    box.className = "message " + type;
+  } else {
+    box.textContent = "";
+    box.className = "message";
+  }
+}
+
+function formatRiderNumber(number) {
+  return "RIDER-" + String(number).padStart(3, "0");
+}
+
+/* Fireworks / confetti animation */
+function resizeCanvas() {
+  const ratio = Math.min(window.devicePixelRatio || 1, 2);
+
+  canvas.width = Math.floor(window.innerWidth * ratio);
+  canvas.height = Math.floor(window.innerHeight * ratio);
+  canvas.style.width = window.innerWidth + "px";
+  canvas.style.height = window.innerHeight + "px";
+
+  ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+}
+
+resizeCanvas();
+window.addEventListener("resize", resizeCanvas);
+
+function burst(x, y, count = 65) {
+  const colors = [
+    "#27e6a0",
+    "#ffffff",
+    "#ffd166",
+    "#65b8ff",
+    "#ff70a6"
+  ];
+
+  for (let i = 0; i < count; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const speed = 2 + Math.random() * 5.5;
+
+    particles.push({
+      x,
+      y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed - 1.5,
+      gravity: 0.09 + Math.random() * 0.08,
+      size: 2 + Math.random() * 3.5,
+      life: 55 + Math.random() * 35,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      rotation: Math.random() * Math.PI,
+      spin: (Math.random() - 0.5) * 0.22
+    });
+  }
+}
+
+function animateCelebration() {
+  ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+
+  particles = particles.filter(p => p.life > 0);
+
+  for (const p of particles) {
+    p.x += p.vx;
+    p.y += p.vy;
+    p.vy += p.gravity;
+    p.vx *= 0.992;
+    p.rotation += p.spin;
+    p.life--;
+
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, p.life / 18);
+    ctx.translate(p.x, p.y);
+    ctx.rotate(p.rotation);
+    ctx.fillStyle = p.color;
+    ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 1.7);
+    ctx.restore();
+  }
+
+  if (Date.now() < celebrationEnd) {
+    if (Math.random() < 0.12) {
+      burst(
+        Math.random() * window.innerWidth,
+        window.innerHeight * (0.15 + Math.random() * 0.45),
+        28
+      );
+    }
+
+    animationFrame = requestAnimationFrame(animateCelebration);
+  
+} else if (particles.length > 0) {
+  // Let the remaining particles fade out naturally
+  for (const p of particles) {
+    p.life -= 2;
+  }
+
+  particles = particles.filter(p => p.life > 0);
+
+  for (const p of particles) {
+    p.x += p.vx;
+    p.y += p.vy;
+    p.vy += p.gravity;
+    p.vx *= 0.992;
+    p.rotation += p.spin;
+
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, p.life / 25);
+    ctx.translate(p.x, p.y);
+    ctx.rotate(p.rotation);
+    ctx.fillStyle = p.color;
+    ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 1.7);
+    ctx.restore();
+  }
+
+  animationFrame = requestAnimationFrame(animateCelebration);
+} else {
+  ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+  animationFrame = null;
+}
+
+}
+
+function startCelebration() {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    return;
+  }
+
+  if (animationFrame) {
+    cancelAnimationFrame(animationFrame);
+    animationFrame = null;
+  }
+
+  particles = [];
+  celebrationEnd = Date.now() + 3000;
+
+  burst(window.innerWidth * 0.25, window.innerHeight * 0.3, 70);
+  burst(window.innerWidth * 0.75, window.innerHeight * 0.28, 70);
+  burst(window.innerWidth * 0.5, window.innerHeight * 0.42, 55);
+
+  statusSection.classList.add("celebrate");
+  animateCelebration();
+
+  if (celebrationTimer) clearTimeout(celebrationTimer);
+
+  celebrationTimer = setTimeout(() => {
+    statusSection.classList.remove("celebrate");
+  }, 3000);
+}
+
+function checkExistingRider() {
+  if (!/^\d{10}$/.test(phone)) {
+    showStatus(
+      "RF",
+      "Login required",
+      "Please return to the Rider Login page and verify your mobile number first.",
+      "",
+      "Your verified mobile number could not be found.",
+      "error"
+    );
+    return;
+  }
+
+  phoneInput.value = phone;
+
+  if (unsubscribeRider) {
+    unsubscribeRider();
+    unsubscribeRider = null;
+  }
+
+  const riderRef = doc(db, "riders", phone);
+
+  unsubscribeRider = onSnapshot(
+    riderRef,
+    (snap) => {
+      if (!snap.exists()) {
+        wasApproved = false;
+        dashboardBtn.classList.add("hidden");
+        statusSection.classList.remove("celebrate");
+        formSection.classList.remove("hidden");
+        progressCard.classList.remove("hidden");
+        statusSection.classList.add("hidden");
+        return;
+      }
+
+      const rider = snap.data();
+      const riderNumber = rider.riderNumber || "";
+
+      if (rider.status === "pending") {
+        wasApproved = false;
+        dashboardBtn.classList.add("hidden");
+        statusSection.classList.remove("celebrate");
+
+        showStatus(
+          "01",
+          "Application pending",
+          "Your application has been submitted and is waiting for admin approval.",
+          riderNumber,
+          "This page will update automatically when your status changes."
+        );
+
+      } else if (rider.status === "approved") {
+        dashboardBtn.classList.remove("hidden");
+
+        showStatus(
+          "✓",
+          "Congratulations!",
+          "Your RideFix rider application has been approved. Welcome to the RideFix Partner Network!",
+          riderNumber,
+          "Your rider account is approved. You can now open your dashboard.",
+          "success"
+        );
+
+        // Run celebration only when the status first changes to approved.
+        if (!wasApproved) {
+          wasApproved = true;
+          startCelebration();
+        }
+
+      } else if (rider.status === "rejected") {
+        wasApproved = false;
+        dashboardBtn.classList.add("hidden");
+        statusSection.classList.remove("celebrate");
+
+        showStatus(
+          "03",
+          "Application rejected",
+          "Your application was rejected. Please contact the RideFix team for further information.",
+          riderNumber,
+          "Contact the admin if you need clarification.",
+          "error"
+        );
+
+      } else {
+        dashboardBtn.classList.add("hidden");
+
+        showStatus(
+          "RF",
+          "Application status",
+          "A registration record exists, but its status is not recognized. Please contact the RideFix team.",
+          riderNumber,
+          "Please ask the admin to check your application status."
+        );
+      }
+    },
+    (error) => {
+      console.error("Real-time status listener error:", error);
+
+      showStatus(
+        "RF",
+        "Connection issue",
+        "We couldn't receive your application status.",
+        "",
+        "Check your internet connection and Firestore read permissions, then reload the page.",
+        "error"
+      );
+    }
+  );
+}
+
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  if (submitting) return;
+
+  const name = nameInput.value.trim();
+
+  if (!/^\d{10}$/.test(phone)) {
+    showMessage(
+      "Please log in and verify your mobile number first.",
+      "error"
+    );
+    return;
+  }
+
+  if (name.length < 2) {
+    showMessage("Please enter your full name.", "error");
+    return;
+  }
+
+  submitting = true;
+  saveBtn.disabled = true;
+  saveBtn.textContent = "Submitting application...";
+
+  try {
+    const riderRef = doc(db, "riders", phone);
+    const existing = await getDoc(riderRef);
+
+    if (existing.exists()) {
+      checkExistingRider();
+      return;
+    }
+
+    // Note: this numbering method is not safe for simultaneous submissions.
+    const allRiders = await getDocs(collection(db, "riders"));
+    let max = 0;
+
+    allRiders.forEach((item) => {
+      const match = String(item.data().riderNumber || "")
+        .match(/^RIDER-(\d+)$/);
+
+      if (match) {
+        max = Math.max(max, Number(match[1]));
+      }
+    });
+
+    const riderNumber = formatRiderNumber(max + 1);
+
+    await setDoc(riderRef, {
+      name: name,
+      phone: phone,
+      riderNumber: riderNumber,
+      status: "pending",
+      createdAt: serverTimestamp()
+    });
+
+    // onSnapshot will show the pending application automatically.
+
+  } catch (error) {
+    console.error("Registration error:", error);
+
+    showMessage(
+      "Unable to submit. Check your internet connection and Firestore permissions.",
+      "error"
+    );
+  } finally {
+    submitting = false;
+    saveBtn.disabled = false;
+    saveBtn.textContent = "Submit Application  →";
+  }
+});
+
+// Listen for approval as soon as the page opens.
+checkExistingRider();
+
+window.addEventListener("pagehide", () => {
+  if (unsubscribeRider) {
+    unsubscribeRider();
+    unsubscribeRider = null;
+  }
+
+  if (animationFrame) {
+    cancelAnimationFrame(animationFrame);
+  }
+
+  if (celebrationTimer) {
+    clearTimeout(celebrationTimer);
+  }
+});
+
+
+dashboardBtn.addEventListener("click", (event) => {
+  event.preventDefault();
+
+  const destination = dashboardBtn.href;
+
+  dashboardBtn.style.pointerEvents = "none";
+  dashboardBtn.textContent = "Opening Dashboard...";
+
+  document.body.classList.add("dashboard-leaving");
+
+  setTimeout(() => {
+    window.location.href = destination;
+  }, 350);
+});
+
+</script>
+</body>
+</html>

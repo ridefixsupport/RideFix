@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#000000">
+<title>Service History | RideFix</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/lucide@latest"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#000;color:#fff;font-family:'Plus Jakarta Sans',sans-serif;-webkit-tap-highlight-color:transparent}::-webkit-scrollbar{display:none}.app{max-width:450px;min-height:100vh;margin:auto;background:#f2f2f7;padding-bottom:110px;overflow:hidden}.logo-font{font-weight:900;letter-spacing:-.06em}.header{padding:25px 22px 25px;background:linear-gradient(180deg,#000 0%,#080d0b 100%);border-radius:0 0 28px 28px}.page-content{padding:24px 18px 35px;background:#f2f2f7;color:#111827;border-radius:30px 30px 0 0;min-height:65vh}.summary-card{background:#07110d;color:#fff;border-radius:24px;padding:20px;box-shadow:0 10px 25px #0001}.history-card{background:#fff;color:#111827;border:1px solid #e5e7eb;border-radius:22px;padding:17px 15px;box-shadow:0 7px 24px #00000008}.completed-pill{display:inline-flex;align-items:center;gap:5px;border-radius:100px;padding:6px 9px;background:#d1fae5;color:#047857;font-size:9px;font-weight:800;text-transform:uppercase;white-space:nowrap}.empty-box{padding:32px 20px;text-align:center;background:#fff;border-radius:24px;color:#111827}.bottom-nav{position:fixed;left:50%;bottom:0;transform:translateX(-50%);z-index:1500;width:100%;max-width:450px;background:rgba(255,255,255,.94);backdrop-filter:blur(25px);-webkit-backdrop-filter:blur(25px);border-top:1px solid #e2e8f0b3;padding:12px 20px calc(12px + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:space-between;border-radius:25px 25px 0 0}.nav-item{display:flex;flex-direction:column;align-items:center;text-decoration:none;color:#94a3b8;gap:4px;font-size:9px;font-weight:800;min-width:40px}.nav-item.active{color:#059669}.support-icon{width:48px;height:48px;background:#000;border:4px solid #f2f2f7;border-radius:17px;display:flex;justify-content:center;align-items:center;margin-top:-33px;margin-bottom:2px;box-shadow:0 8px 20px #0002}.hidden{display:none!important}.muted{color:#9ca3af}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="header">
+  <div class="flex items-center justify-between">
+    <a href="index.html" class="flex items-center gap-3 no-underline">
+      <div class="w-10 h-10 rounded-full bg-white/10 border border-white/15 flex items-center justify-center"><i data-lucide="arrow-left" class="w-5 h-5 text-white"></i></div>
+      <div><h1 class="text-2xl logo-font text-white leading-none">Ride<span class="text-emerald-500">Fix</span></h1><p class="text-[9px] text-white/50 font-bold uppercase tracking-widest mt-1">Completed Orders</p></div>
+    </a>
+    <div class="w-10 h-10 rounded-full bg-emerald-500/10 flex items-center justify-center"><i data-lucide="history" class="w-5 h-5 text-emerald-400"></i></div>
+  </div>
+  <div class="mt-7"><p class="text-[10px] uppercase tracking-[3px] font-extrabold text-emerald-400">RIDEFIX SERVICE</p><h2 class="text-3xl font-extrabold mt-2 tracking-tight">Service History</h2><p class="text-xs text-white/45 mt-2">Your completed service orders, newest first.</p></div>
+</header>
+<main class="page-content">
+  <section class="summary-card mb-6">
+    <div class="flex items-center justify-between gap-4">
+      <div><p class="text-[10px] uppercase tracking-[2px] text-emerald-300 font-extrabold">Total Completed Orders</p><div id="total-count" class="text-4xl font-extrabold mt-2">—</div><p class="text-[10px] text-white/50 mt-1">Successfully completed services</p></div>
+      <div class="w-14 h-14 rounded-2xl bg-emerald-400/15 flex items-center justify-center"><i data-lucide="check-check" class="w-7 h-7 text-emerald-400"></i></div>
+    </div>
+  </section>
+  <div class="flex items-center justify-between mb-4"><h3 class="text-lg font-extrabold">Completed Orders</h3><span id="sort-label" class="text-[10px] font-extrabold text-emerald-700 bg-emerald-100 rounded-full px-3 py-2">NEWEST FIRST</span></div>
+  <div id="loading" class="bg-white rounded-3xl p-8 text-center text-gray-500"><i data-lucide="loader-circle" class="w-8 h-8 mx-auto text-emerald-500 animate-spin"></i><p class="text-xs font-bold mt-3">Loading service history...</p></div>
+  <div id="error-box" class="hidden bg-white rounded-3xl p-6 text-center"><i data-lucide="alert-circle" class="w-8 h-8 mx-auto text-red-500"></i><p id="error-message" class="text-sm text-gray-500 mt-3"></p><button onclick="location.reload()" class="mt-4 bg-black text-white px-5 py-3 rounded-xl text-xs font-bold">Try Again</button></div>
+  <div id="empty-box" class="hidden empty-box"><div class="w-16 h-16 mx-auto rounded-3xl bg-emerald-50 flex items-center justify-center"><i data-lucide="clipboard-check" class="w-8 h-8 text-emerald-500"></i></div><h3 class="font-extrabold text-lg mt-4">No completed orders</h3><p class="text-xs text-gray-400 mt-2">Your completed services will appear here.</p><a href="bookings.html" class="inline-flex mt-5 bg-emerald-500 text-black px-5 py-3 rounded-xl text-xs font-extrabold">VIEW MY BOOKINGS</a></div>
+  <div id="history-list" class="space-y-3"></div>
+</main>
+<nav class="bottom-nav">
+  <a href="index.html" class="nav-item"><i data-lucide="home" class="w-6 h-6"></i><span class="uppercase">Home</span></a>
+  <a href="bookings.html" class="nav-item"><i data-lucide="calendar" class="w-6 h-6"></i><span class="uppercase">Bookings</span></a>
+  <a href="support.html" class="nav-item"><div class="support-icon"><i data-lucide="headset" class="w-6 h-6 text-white"></i></div><span class="uppercase">Support</span></a>
+  <a href="history.html" class="nav-item active"><i data-lucide="history" class="w-6 h-6"></i><span class="uppercase">History</span></a>
+  <a href="profile.html" class="nav-item"><i data-lucide="user" class="w-6 h-6"></i><span class="uppercase">Profile</span></a>
+</nav>
+</div>
+<script type="module">
+import { initializeApp, getApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+const firebaseConfig = {
+  apiKey: "AIzaSyDyAqz5_6-i7xIlPAdMUBhdVCZwV262Prw",
+  authDomain: "ridefix-final.firebaseapp.com",
+  databaseURL: "https://ridefix-final-default-rtdb.firebaseio.com",
+  projectId: "ridefix-final",
+  storageBucket: "ridefix-final.firebasestorage.app",
+  messagingSenderId: "175554582400",
+  appId: "1:175554582400:web:f40c9b80354d6963ab1365",
+  measurementId: "G-EMCTJE6773"
+};
+let app; try { app=getApp(); } catch { app=initializeApp(firebaseConfig); }
+const db=getDatabase(app);
+const loading=document.getElementById('loading'), errorBox=document.getElementById('error-box'), emptyBox=document.getElementById('empty-box'), list=document.getElementById('history-list');
+function escapeHTML(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function isCompleted(b){
+  const values=[b.status,b.bookingStatus,b.riderStatus,b.completionStatus,b.serviceStatus].map(v=>String(v??'').toLowerCase().replace(/[_-]+/g,' ').trim());
+  return values.some(v=>v==='completed'||v==='complete'||v==='done'||v==='finished'||v==='service completed');
+}
+function timeValue(b){
+  const raw=b.completedAt??b.completionVerifiedAt??b.updatedAt??b.timestamp??b.createdAt??b.bookingTimestamp??0;
+  if(typeof raw==='number'&&Number.isFinite(raw)) return raw;
+  if(typeof raw==='string'){
+    const n=Number(raw); if(raw.trim()!==''&&Number.isFinite(n)) return n;
+    const parsed=Date.parse(raw); if(Number.isFinite(parsed)) return parsed;
+  }
+  return 0;
+}
+function dateText(b){
+  const t=timeValue(b);
+  if(t>0){const ms=t<1000000000000?t*1000:t;return new Date(ms).toLocaleString('en-IN',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});}
+  const d=b.completedDate||b.preferredDate||''; const tm=b.completedTime||b.preferredTime||'';
+  return [d,tm].filter(Boolean).join(' • ')||'Date unavailable';
+}
+function serviceName(b){return b.serviceType||b.service||b.serviceName||'Bike Service';}
+function render(data){
+  loading.classList.add('hidden'); errorBox.classList.add('hidden');
+  const completed=Object.entries(data||{}).filter(([,b])=>b&&typeof b==='object'&&!Array.isArray(b)&&isCompleted(b)).map(([id,b])=>({...b,_id:id})).sort((a,b)=>timeValue(b)-timeValue(a));
+  document.getElementById('total-count').textContent=String(completed.length);
+  if(!completed.length){list.innerHTML='';emptyBox.classList.remove('hidden');lucide.createIcons();return;}
+  emptyBox.classList.add('hidden');
+  list.innerHTML=completed.map((b,i)=>{
+    const amount=b.totalAmount??b.amount??b.price??b.serviceCharge;
+    const amountHTML=amount!==undefined&&amount!==null&&String(amount).trim()!==''?`<span class="text-xs font-extrabold text-gray-800">₹${escapeHTML(amount)}</span>`:'';
+    return `<article class="history-card"><div class="flex items-start gap-3"><div class="w-11 h-11 rounded-2xl bg-black flex items-center justify-center shrink-0"><i data-lucide="wrench" class="w-5 h-5 text-emerald-400"></i></div><div class="flex-1 min-w-0"><div class="flex items-start justify-between gap-2"><h4 class="text-sm font-extrabold break-words">${escapeHTML(serviceName(b))}</h4><span class="completed-pill"><i data-lucide="check-circle-2" class="w-3 h-3"></i>Completed</span></div><p class="text-[10px] text-gray-400 mt-2 flex items-center gap-1"><i data-lucide="calendar-clock" class="w-3.5 h-3.5"></i>${escapeHTML(dateText(b))}</p><div class="flex items-center justify-between mt-3 pt-3 border-t border-gray-100"><span class="text-[9px] text-gray-400 font-bold">ORDER #${escapeHTML(String(b._id).slice(-8).toUpperCase())}</span>${amountHTML}</div></div></div></article>`;
+  }).join('');
+  lucide.createIcons();
+}
+function showError(msg){loading.classList.add('hidden');emptyBox.classList.add('hidden');list.innerHTML='';errorBox.classList.remove('hidden');document.getElementById('error-message').textContent=msg;lucide.createIcons();}
+lucide.createIcons();
+const phone=localStorage.getItem('ridefix_phone')||localStorage.getItem('ridefix_user_phone')||localStorage.getItem('customer_phone');
+if(!phone){showError('Please log in to view your service history.');}
+else{onValue(ref(db,'bookings/'+phone),snap=>render(snap.val()),err=>{console.error('RideFix history Firebase error:',err);showError('Service history could not be loaded. Please check your connection or account access.');});}
+</script>
+</body>
+</html>

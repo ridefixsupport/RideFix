@@ -1,0 +1,470 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#000000">
+<title>My Bookings | RideFix</title>
+
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/lucide@latest"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:#000;color:#fff;font-family:'Plus Jakarta Sans',sans-serif;-webkit-tap-highlight-color:transparent}
+::-webkit-scrollbar{display:none}
+.app{max-width:450px;min-height:100vh;margin:auto;background:#f2f2f7;padding-bottom:115px;overflow:hidden}
+.logo-font{font-weight:900;letter-spacing:-.06em}
+.header{padding:25px 22px 23px;background:linear-gradient(180deg,#000 0%,#080d0b 100%);border-radius:0 0 28px 28px}
+.page-content{padding:25px 18px 35px;background:#f2f2f7;color:#111827;border-radius:30px 30px 0 0;min-height:65vh}
+.booking-card{background:#fff;color:#111827;border:1px solid #e5e7eb;border-radius:25px;padding:19px 16px;box-shadow:0 7px 24px rgba(0,0,0,.045)}
+.status-badge{border-radius:100px;padding:7px 10px;font-size:9px;font-weight:800;white-space:nowrap;text-transform:uppercase}
+.status-pending{background:#fff7ed;color:#c2410c}
+.status-assigned{background:#f3e8ff;color:#7e22ce}
+.status-travel{background:#dbeafe;color:#1d4ed8}
+.status-arrived{background:#cffafe;color:#0e7490}
+.status-completed{background:#d1fae5;color:#047857}
+.status-cancelled{background:#fee2e2;color:#b91c1c}
+.progress-track{display:flex;align-items:stretch;gap:12px;min-height:64px}
+.progress-side{display:flex;align-items:center;flex-direction:column;width:25px;flex-shrink:0}
+.progress-dot{width:25px;height:25px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:#e5e7eb;color:#9ca3af;font-size:11px;font-weight:800;flex-shrink:0;z-index:1}
+.progress-dot.done{background:#10b981;color:white;box-shadow:0 0 0 4px #d1fae5}
+.progress-line{width:3px;min-height:30px;flex:1;background:#e5e7eb;border-radius:10px}
+.progress-line.done{background:#10b981}
+.progress-info{padding:3px 0 18px;flex:1}
+.progress-name{font-size:12px;font-weight:800}
+.progress-description{color:#9ca3af;font-size:10px;margin-top:4px;line-height:1.5}
+.progress-name.done-text{color:#047857}
+.eta-box{background:#ecfdf5;border:1px solid #a7f3d0;border-radius:17px;padding:13px}
+.otp-box{background:#000;color:white;border-radius:21px;padding:17px;margin-top:16px}
+.otp-digits{letter-spacing:9px;font-size:28px;font-weight:900;text-align:center;color:#34d399;padding:13px 0;overflow-wrap:anywhere}
+.empty-box{padding:32px 20px;text-align:center;background:white;border-radius:24px;color:#111827}
+.bottom-nav{position:fixed;left:50%;bottom:0;transform:translateX(-50%);z-index:1500;width:100%;max-width:450px;background:rgba(255,255,255,.92);backdrop-filter:blur(25px);-webkit-backdrop-filter:blur(25px);border-top:1px solid rgba(226,232,240,.7);padding:12px 20px calc(12px + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:space-between;border-radius:25px 25px 0 0}
+.nav-item{display:flex;flex-direction:column;align-items:center;text-decoration:none;color:#94a3b8;gap:4px;font-size:9px;font-weight:800;min-width:40px}
+.nav-item.active{color:#059669}
+.support-icon{width:48px;height:48px;background:#000;border:4px solid #f2f2f7;border-radius:17px;display:flex;justify-content:center;align-items:center;margin-top:-33px;margin-bottom:2px;box-shadow:0 8px 20px #0002}
+.hidden{display:none!important}
+.track-box{background:#f0fdf4;border:1px solid #bbf7d0;border-radius:18px;padding:14px;margin:16px 0}
+.track-button{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;background:#059669;color:white;font-size:12px;font-weight:800;padding:13px;border-radius:13px;margin-top:12px;text-decoration:none}
+.track-note{font-size:10px;color:#64748b;line-height:1.6;margin-top:8px;overflow-wrap:anywhere}
+.live-dot{display:inline-block;width:8px;height:8px;background:#10b981;border-radius:50%;margin-right:5px}
+</style>
+</head>
+
+<body>
+<div class="app">
+<header class="header">
+  <div class="flex items-center justify-between">
+    <a href="index.html" class="flex items-center gap-3 no-underline">
+      <div class="w-10 h-10 rounded-full bg-white/10 border border-white/15 flex items-center justify-center">
+        <i data-lucide="arrow-left" class="w-5 h-5 text-white"></i>
+      </div>
+      <div>
+        <h1 class="text-2xl logo-font text-white leading-none">Ride<span class="text-emerald-500">Fix</span></h1>
+        <p class="text-[9px] text-white/50 font-bold uppercase tracking-widest mt-1">Your Service Orders</p>
+      </div>
+    </a>
+    <div class="w-10 h-10 rounded-full bg-emerald-500/10 flex items-center justify-center">
+      <i data-lucide="calendar-check" class="w-5 h-5 text-emerald-400"></i>
+    </div>
+  </div>
+  <div class="mt-7">
+    <p class="text-[10px] uppercase tracking-[3px] font-extrabold text-emerald-400">RIDEFIX SERVICE</p>
+    <h2 class="text-3xl font-extrabold mt-2 tracking-tight">My Bookings</h2>
+    <p class="text-xs text-white/45 mt-2">Track your service from start to finish.</p>
+  </div>
+</header>
+
+<main class="page-content">
+  <div class="flex items-center justify-between mb-5">
+    <h3 class="text-xl font-extrabold">Your Orders</h3>
+    <span id="booking-count" class="bg-emerald-100 text-emerald-800 rounded-full px-3 py-2 text-[10px] font-extrabold">0 BOOKINGS</span>
+  </div>
+
+  <div id="loading" class="bg-white rounded-3xl p-8 text-center">
+    <i data-lucide="loader-circle" class="w-8 h-8 mx-auto text-emerald-500 animate-spin"></i>
+    <p class="text-xs text-gray-400 font-bold mt-3">Loading your bookings...</p>
+  </div>
+
+  <div id="error-box" class="hidden bg-white rounded-3xl p-6 text-center">
+    <i data-lucide="alert-circle" class="w-8 h-8 mx-auto text-red-500"></i>
+    <p id="error-message" class="text-sm text-gray-500 mt-3"></p>
+    <button onclick="location.reload()" class="mt-4 bg-black text-white px-5 py-3 rounded-xl text-xs font-bold">Try Again</button>
+  </div>
+
+  <div id="empty-box" class="hidden empty-box">
+    <div class="w-16 h-16 mx-auto rounded-3xl bg-emerald-50 flex items-center justify-center">
+      <i data-lucide="calendar-days" class="w-8 h-8 text-emerald-500"></i>
+    </div>
+    <h3 class="font-extrabold text-lg mt-4">No bookings yet</h3>
+    <p class="text-xs text-gray-400 mt-2">Your bookings will appear here after you book a service.</p>
+    <a href="index.html" class="inline-flex mt-5 bg-emerald-500 text-black px-5 py-3 rounded-xl text-xs font-extrabold">BOOK A SERVICE</a>
+  </div>
+
+  <div id="booking-list" class="space-y-4"></div>
+</main>
+
+<nav class="bottom-nav">
+  <a href="index.html" class="nav-item text-black">
+    <i data-lucide="home" class="w-6 h-6"></i><span class="uppercase">Home</span>
+  </a>
+  <a href="bookings.html" class="nav-item active">
+    <i data-lucide="calendar" class="w-6 h-6"></i><span class="uppercase">Bookings</span>
+  </a>
+  <a href="support.html" class="nav-item">
+    <div class="support-icon"><i data-lucide="headset" class="w-6 h-6 text-white"></i></div><span class="uppercase">Support</span>
+  </a>
+  <a href="history.html" class="nav-item">
+    <i data-lucide="history" class="w-6 h-6"></i><span class="uppercase">History</span>
+  </a>
+  <a href="profile.html" class="nav-item">
+    <i data-lucide="user" class="w-6 h-6"></i><span class="uppercase">Profile</span>
+  </a>
+</nav>
+</div>
+
+<script type="module">
+import { initializeApp, getApp }
+from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+
+import { getDatabase, ref, onValue, runTransaction }
+from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDyAqz5_6-i7xIlPAdMUBhdVCZwV262Prw",
+  authDomain: "ridefix-final.firebaseapp.com",
+  databaseURL: "https://ridefix-final-default-rtdb.firebaseio.com",
+  projectId: "ridefix-final",
+  storageBucket: "ridefix-final.firebasestorage.app",
+  messagingSenderId: "175554582400",
+  appId: "1:175554582400:web:f40c9b80354d6963ab1365",
+  measurementId: "G-EMCTJE6773"
+};
+
+let app;
+try { app = getApp(); }
+catch { app = initializeApp(firebaseConfig); }
+
+const db = getDatabase(app);
+const loading = document.getElementById("loading");
+const errorBox = document.getElementById("error-box");
+const emptyBox = document.getElementById("empty-box");
+const list = document.getElementById("booking-list");
+
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, ch => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  })[ch]);
+}
+
+function getStatusText(b) {
+  const riderStatus = String(b.riderStatus || "").toLowerCase().replace(/[_-]+/g," ").trim();
+  const status = String(b.status || b.bookingStatus || "pending").toLowerCase().replace(/[_-]+/g," ").trim();
+
+  if (status.includes("cancel")) return -1;
+  if (status.includes("complete") || status === "done" || status === "finished") return 4;
+
+  if (riderStatus.includes("arrived") || riderStatus.includes("reached")) return 3;
+  if (riderStatus.includes("on the way") || riderStatus.includes("on way") || riderStatus.includes("travel") || riderStatus.includes("started")) return 2;
+
+  if (status.includes("arrived") || status.includes("reached")) return 3;
+  if (status.includes("on the way") || status.includes("on way") || status.includes("en route") || status.includes("coming") || status.includes("started") || status.includes("in progress")) return 2;
+
+  if (status.includes("assign") || b.agentAssigned === true || b.riderAssigned === true || b.riderId || b.assignedRiderId) return 1;
+  return 0;
+}
+
+const steps = [
+  ["Order Pending","Your booking has been received."],
+  ["Rider Assigned","A rider has been assigned to your booking."],
+  ["Rider On The Way","Your rider is travelling to your location."],
+  ["Rider Arrived","Your rider has reached your location."],
+  ["Service Completed","Your service has been marked complete."]
+];
+
+function bookingTime(b) {
+  if (b.preferredDate || b.preferredTime) return [b.preferredDate,b.preferredTime].filter(Boolean).join(" • ");
+  const timestamp = Number(b.timestamp);
+  if (timestamp) return new Date(timestamp).toLocaleString("en-IN",{
+    day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"
+  });
+  return "Time unavailable";
+}
+
+function serviceName(b) { return b.serviceType || b.service || "Bike Service"; }
+
+function etaMinutes(b) {
+  const value = b.etaMinutes ?? b.estimatedMinutes;
+  if (value === undefined || value === null || value === "") return null;
+  const number = Number(value);
+  return Number.isFinite(number) && number >= 0 ? number : null;
+}
+
+function statusDetails(b, step) {
+  if (step === -1) return ["Cancelled","status-cancelled"];
+  if (step === 4) return ["Completed","status-completed"];
+  if (step === 3) return ["Rider Arrived","status-arrived"];
+  if (step === 2) return ["On The Way","status-travel"];
+  if (step === 1) return ["Rider Assigned","status-assigned"];
+  return ["Order Pending","status-pending"];
+}
+
+function getCoordinates(b) {
+  const location = b.location || b.customerLocation || {};
+  const lat = Number(b.latitude ?? b.lat ?? b.customerLatitude ?? b.customerLat ?? location.latitude ?? location.lat);
+  const lng = Number(b.longitude ?? b.lng ?? b.customerLongitude ?? b.customerLng ?? location.longitude ?? location.lng);
+
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat)>90 || Math.abs(lng)>180) return null;
+  if ((lat===0 && lng===0) || (b.latitude==null && b.lat==null && b.customerLatitude==null && b.customerLat==null && location.latitude==null && location.lat==null)) return null;
+  return {lat,lng};
+}
+
+function getRiderCoordinates(b) {
+  const loc = b.riderLocation || b.liveLocation || b.riderCoordinates || {};
+  const lat = Number(loc.lat ?? loc.latitude ?? b.riderLatitude ?? b.riderLat);
+  const lng = Number(loc.lng ?? loc.longitude ?? b.riderLongitude ?? b.riderLng);
+
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat)>90 || Math.abs(lng)>180) return null;
+  if ((lat===0 && lng===0) || (loc.lat==null && loc.latitude==null && b.riderLatitude==null && b.riderLat==null)) return null;
+
+  return {
+    lat,
+    lng,
+    accuracy:Number(loc.accuracy || b.riderLocationAccuracy || 0),
+    updatedAt:loc.updatedAt || b.riderLocationUpdatedAt || null
+  };
+}
+
+function distanceMeters(a,b) {
+  const rad = v => v*Math.PI/180;
+  const R=6371000;
+  const dLat=rad(b.lat-a.lat);
+  const dLng=rad(b.lng-a.lng);
+  const h=Math.sin(dLat/2)**2 + Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLng/2)**2;
+  return R*2*Math.atan2(Math.sqrt(h),Math.sqrt(Math.max(0,1-h)));
+}
+
+function trackingHTML(b,current) {
+  if (current < 2 || current > 3) return "";
+
+  const rider = getRiderCoordinates(b);
+  const customer = getCoordinates(b);
+
+  if (rider) {
+    const mapURL = `https://www.google.com/maps/dir/?api=1&destination=${rider.lat},${rider.lng}`;
+    let distanceHTML = "";
+
+    if (customer) {
+      const distance = distanceMeters(customer,rider);
+      const distanceText = distance < 1000
+        ? `${Math.round(distance)} m`
+        : `${(distance/1000).toFixed(2)} km`;
+
+      distanceHTML = `<p class="text-sm font-extrabold text-emerald-900 mt-2">Rider distance: ${distanceText}</p>`;
+    }
+
+    const updated = rider.updatedAt
+      ? new Date(Number(rider.updatedAt)).toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit",second:"2-digit"})
+      : "";
+
+    return `
+      <div class="track-box">
+        <div class="flex items-center gap-2 text-emerald-800 font-extrabold text-sm">
+          <i data-lucide="radio-tower" class="w-5 h-5"></i>
+          <span><span class="live-dot"></span>Rider Live Tracking</span>
+        </div>
+        <p class="track-note">Latest rider location is available.</p>
+        ${distanceHTML}
+        ${updated ? `<p class="track-note">Last location update: ${escapeHTML(updated)}</p>` : ""}
+        <a class="track-button" href="${mapURL}" target="_blank" rel="noopener noreferrer">
+          <i data-lucide="map-pin" class="w-4 h-4"></i> VIEW RIDER LOCATION
+        </a>
+      </div>`;
+  }
+
+  return `
+    <div class="track-box">
+      <div class="flex items-center gap-2 text-emerald-800 font-extrabold text-sm">
+        <i data-lucide="map-pin" class="w-5 h-5"></i>Rider Tracking
+      </div>
+      <p class="track-note">Waiting for the rider's GPS location. Keep this page open and check again shortly.</p>
+      ${customer ? `<a class="track-button" href="https://www.google.com/maps/search/?api=1&query=${customer.lat},${customer.lng}" target="_blank" rel="noopener noreferrer">VIEW YOUR LOCATION ON MAP</a>` : ""}
+    </div>`;
+}
+
+function renderCard(b) {
+  const current = getStatusText(b);
+  const [badgeText,badgeClass] = statusDetails(b,current);
+  const eta = etaMinutes(b);
+  const progress = current < 0 ? 0 : current*25;
+
+  const stepsHTML = steps.map((step,i) => {
+    const completed = current>=i;
+    let description=step[1];
+
+    if(i===2 && current===2) {
+      description=eta===null ? "Your rider is on the way." : `Estimated arrival: ${eta} minutes.`;
+    }
+    if(i===3 && current>=3) description="Your rider has arrived.";
+    if(i===4 && current===4) description="Service completed successfully.";
+
+    return `<div class="progress-track">
+      <div class="progress-side">
+        <div class="progress-dot ${completed?"done":""}">${completed?"✓":i+1}</div>
+        ${i<4?`<div class="progress-line ${current>i?"done":""}"></div>`:""}
+      </div>
+      <div class="progress-info">
+        <div class="progress-name ${completed?"done-text":"text-gray-400"}">${step[0]}</div>
+        <div class="progress-description">${description}</div>
+      </div>
+    </div>`;
+  }).join("");
+
+  const otp=b.completionOtp ?? b.completionOTP ?? b.serviceOtp ?? b.otp;
+  const showOtp=current>=3 && current<4 && otp!==undefined && otp!==null && String(otp).trim()!=="";
+  let otpHTML="";
+
+  if(showOtp) {
+    otpHTML=`<div class="otp-box">
+      <div class="flex items-center gap-2"><i data-lucide="shield-check" class="w-5 h-5 text-emerald-400"></i><span class="text-sm font-extrabold">Service Completion OTP</span></div>
+      <p class="text-[10px] text-white/50 mt-2">Share this code with the rider only when your service is done.</p>
+      <div class="otp-digits">${escapeHTML(otp)}</div>
+      <p class="text-[10px] text-center text-emerald-300">Keep this code private until service completion.</p>
+    </div>`;
+  } else if(current===3) {
+    otpHTML=`<div class="mt-4 rounded-2xl bg-amber-50 border border-amber-200 p-4"><p class="text-xs text-amber-800 font-bold">Completion OTP has not been generated yet. Contact support if needed.</p></div>`;
+  } else if(current===4) {
+    otpHTML=`<div class="mt-4 rounded-2xl bg-emerald-50 border border-emerald-200 p-4 flex gap-3 items-center"><i data-lucide="check-circle-2" class="w-6 h-6 text-emerald-600"></i><div><p class="text-sm font-extrabold text-emerald-800">Service Completed</p><p class="text-[10px] text-emerald-700 mt-1">Thank you for choosing RideFix.</p></div></div>`;
+  }
+
+  const etaHTML=current===2 && eta!==null ? `<div class="eta-box mb-5 flex items-center gap-3">
+    <div class="w-10 h-10 rounded-xl bg-emerald-100 flex items-center justify-center"><i data-lucide="bike" class="w-5 h-5 text-emerald-700"></i></div>
+    <div><p class="text-[10px] text-emerald-700 font-bold uppercase tracking-wide">Estimated arrival</p><p class="text-lg font-extrabold text-emerald-900">${eta} minutes</p></div>
+  </div>` : "";
+
+  const cancelledHTML=current===-1 ? `<div class="mt-4 rounded-2xl bg-red-50 p-4 text-xs text-red-700 font-bold">This booking has been cancelled.</div>` : "";
+  const track=trackingHTML(b,current);
+
+  return `<article class="booking-card">
+    <div class="flex items-start gap-3">
+      <div class="w-12 h-12 rounded-2xl bg-black flex items-center justify-center shrink-0"><i data-lucide="wrench" class="w-6 h-6 text-emerald-400"></i></div>
+      <div class="flex-1 min-w-0">
+        <h4 class="text-[15px] font-extrabold break-words">${escapeHTML(serviceName(b))}</h4>
+        <div class="flex items-center gap-1.5 mt-2 text-[10px] text-gray-400 font-semibold"><i data-lucide="clock-3" class="w-3.5 h-3.5"></i>${escapeHTML(bookingTime(b))}</div>
+      </div>
+      <span class="status-badge ${badgeClass}">${badgeText}</span>
+    </div>
+    ${current!==-1 ? `
+      <div class="border-t border-gray-100 my-5"></div>
+      <div class="flex items-center justify-between mb-4"><h5 class="text-sm font-extrabold">Service Progress</h5><span class="text-[10px] font-extrabold text-emerald-600">${progress}%</span></div>
+      <div class="h-1.5 bg-gray-100 rounded-full overflow-hidden mb-6"><div class="h-full bg-emerald-500 rounded-full" style="width:${progress}%;transition:width .5s ease"></div></div>
+      ${etaHTML}
+      ${stepsHTML}
+      ${track}
+      ${otpHTML}
+    `:cancelledHTML}
+  </article>`;
+}
+
+function isCompletedBooking(b) {
+  const values = [b.status, b.bookingStatus, b.riderStatus]
+    .map(v => String(v || "").toLowerCase().replace(/[_-]+/g, " ").trim());
+  return values.some(v => v === "completed" || v === "complete" || v === "done" || v === "finished");
+}
+
+function hasCompletionOtp(b) {
+  const otp = b.completionOtp ?? b.completionOTP ?? b.serviceOtp ?? b.otp;
+  return otp !== undefined && otp !== null && String(otp).trim() !== "";
+}
+
+async function ensureCompletionOtp(bookingId, booking) {
+  if (!booking || booking.completionRequested !== true || isCompletedBooking(booking) || hasCompletionOtp(booking)) return;
+
+  // OTP is created once for this booking using a transaction, avoiding duplicate generation across tabs.
+  const bookingRef = ref(db, `bookings/${phone}/${bookingId}`);
+  try {
+    await runTransaction(bookingRef, current => {
+      if (!current || current.completionRequested !== true || isCompletedBooking(current) || hasCompletionOtp(current)) {
+        return; // abort; another listener/tab may already have created the OTP
+      }
+      const otp = String(Math.floor(100000 + Math.random() * 900000));
+      return {
+        ...current,
+        completionOtp: otp,
+        completionOtpStatus: "pending",
+        completionOtpGeneratedAt: Date.now()
+      };
+    }, { applyLocally: false });
+  } catch (error) {
+    console.error("Could not create completion OTP:", error);
+  }
+}
+
+function renderBookings(data) {
+  loading.classList.add("hidden");
+  errorBox.classList.add("hidden");
+
+  const allBookings=Object.entries(data||{})
+    .filter(([,b])=>b && typeof b==="object" && !Array.isArray(b))
+    .map(([id,b])=>({...b,_id:id}))
+    .sort((a,b)=>Number(b.timestamp||0)-Number(a.timestamp||0));
+
+  // Generate an OTP only after the rider explicitly requests completion.
+  allBookings.forEach(b => {
+    if (b.completionRequested === true && !isCompletedBooking(b) && !hasCompletionOtp(b)) {
+      ensureCompletionOtp(b._id, b);
+    }
+  });
+
+  // Completed orders belong in History, not Active Bookings.
+  const bookings = allBookings.filter(b => !isCompletedBooking(b));
+
+  document.getElementById("booking-count").textContent=
+    `${bookings.length} ${bookings.length===1?"BOOKING":"BOOKINGS"}`;
+
+  if(!bookings.length) {
+    list.innerHTML="";
+    emptyBox.classList.remove("hidden");
+    lucide.createIcons();
+    return;
+  }
+
+  emptyBox.classList.add("hidden");
+  list.innerHTML=bookings.map(renderCard).join("");
+  lucide.createIcons();
+}
+
+function showError(message) {
+  loading.classList.add("hidden");
+  emptyBox.classList.add("hidden");
+  list.innerHTML="";
+  errorBox.classList.remove("hidden");
+  document.getElementById("error-message").textContent=message;
+  lucide.createIcons();
+}
+
+lucide.createIcons();
+
+const phone=
+  localStorage.getItem("ridefix_phone") ||
+  localStorage.getItem("ridefix_user_phone") ||
+  localStorage.getItem("customer_phone");
+
+if(!phone) {
+  showError("Please log in to view your bookings.");
+} else {
+  onValue(
+    ref(db,"bookings/"+phone),
+    snapshot=>renderBookings(snapshot.val()),
+    error=>{
+      console.error("RideFix Firebase error:",error);
+      showError("Bookings could not be loaded. Please check your connection or account access.");
+    }
+  );
+}
+</script>
+</body>
+</html>
+

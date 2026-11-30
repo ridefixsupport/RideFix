@@ -1,0 +1,732 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Pickup From Home Service - RideFix</title>
+
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/lucide@latest"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;background:#08090a;color:white;
+  font-family:'Plus Jakarta Sans',sans-serif
+}
+input,textarea,select,button{font:inherit}
+.field{
+  width:100%;background:#111315;
+  border:1px solid rgba(255,255,255,.09);
+  color:white;padding:15px;border-radius:14px;outline:none
+}
+.field:focus{border-color:#10b981}
+.field::placeholder{color:#686b70}
+.field:read-only{opacity:.85}
+select option{background:#111315;color:white}
+.label{
+  display:block;color:#a1a1aa;font-size:12px;
+  font-weight:700;margin-bottom:8px
+}
+.section{
+  background:rgba(255,255,255,.025);
+  border:1px solid rgba(255,255,255,.07);
+  border-radius:22px;padding:18px;margin-bottom:16px
+}
+.green{color:#10b981}
+.primary-btn{
+  width:100%;border:0;border-radius:17px;padding:17px;
+  background:#10b981;color:#03130e;font-size:15px;
+  font-weight:900;display:flex;align-items:center;
+  justify-content:center;gap:10px
+}
+.primary-btn:disabled{opacity:.55}
+.back-btn{
+  width:42px;height:42px;display:flex;
+  align-items:center;justify-content:center;
+  border-radius:14px;background:#191b1e;
+  border:1px solid #303236
+}
+#map{
+  width:100%;height:300px;border-radius:15px;
+  background:#17191b;z-index:1;overflow:hidden
+}
+.leaflet-container{font-family:'Plus Jakarta Sans',sans-serif}
+.leaflet-control-attribution{font-size:9px!important}
+.leaflet-control-zoom a{color:#111!important}
+.map-btn{
+  border:1px solid rgba(16,185,129,.3);
+  background:#10231e;color:#6ee7b7;
+  padding:11px 12px;border-radius:12px;
+  font-size:12px;font-weight:800
+}
+#location-status{line-height:1.6}
+</style>
+</head>
+
+<body>
+<div class="max-w-[450px] mx-auto min-h-screen bg-black">
+
+<header class="px-5 pt-12 pb-6">
+  <button class="back-btn mb-6" type="button"
+    onclick="window.location.href='service1.html'">
+    <i data-lucide="arrow-left"></i>
+  </button>
+
+  <p class="text-emerald-400 text-xs font-extrabold tracking-widest mb-2">
+    RIDEFIX PREMIUM
+  </p>
+
+  <div class="flex items-center justify-between gap-2">
+    <div class="min-w-0 flex-1">
+      <h1 class="text-3xl font-black">Book Service</h1>
+      <p class="text-white/40 text-sm mt-2">
+        Tell us where your bike needs help.
+      </p>
+    </div>
+
+    <video class="w-[115px] h-[115px] shrink-0 object-contain"
+      autoplay muted loop playsinline preload="auto">
+      <source src="./panda.mp4" type="video/mp4">
+    </video>
+  </div>
+</header>
+
+<main class="px-5 pb-12">
+
+<div class="section">
+  <div class="flex items-center gap-3">
+    <div class="w-12 h-12 rounded-2xl bg-emerald-500/10 flex items-center justify-center">
+      <i data-lucide="wrench" class="green"></i>
+    </div>
+    <div class="flex-1">
+      <p class="text-white/40 text-xs">Selected service</p>
+      <h2 class="font-extrabold text-base mt-1" id="service-title">
+        Pickup From Home Service
+      </h2>
+    </div>
+    <span class="text-emerald-400 text-xs font-bold">SELECTED</span>
+  </div>
+
+  <div class="mt-5 pt-4 border-t border-white/10 flex justify-between items-center">
+    <div>
+      <p class="text-white/40 text-xs">Booking charges</p>
+      <p class="text-white/30 text-[10px] mt-1">Service booking fee</p>
+    </div>
+    <p class="text-3xl font-black text-emerald-400">₹99</p>
+  </div>
+</div>
+
+<form id="booking-form">
+
+  <div class="section">
+    <h2 class="font-extrabold text-lg mb-5">Customer Details</h2>
+
+    <div class="mb-4">
+      <label class="label" for="customer-name">Full Name *</label>
+      <input class="field" id="customer-name" name="customerName"
+        placeholder="Enter your full name" maxlength="80"
+        autocomplete="name" required>
+    </div>
+
+    <div class="mb-4">
+      <label class="label" for="phone">Registered Mobile Number *</label>
+      <div class="flex items-center gap-3">
+        <span class="field w-auto shrink-0">+91</span>
+        <input class="field" id="phone" name="phone" type="tel"
+          inputmode="numeric" maxlength="10"
+          pattern="[6-9][0-9]{9}"
+          placeholder="Loading registered number..."
+          readonly required>
+      </div>
+      <p class="text-white/30 text-xs mt-2">
+        Your registered mobile number is used for booking.
+      </p>
+    </div>
+
+    <div class="mb-4">
+      <label class="label" for="address">Service Address *</label>
+      <textarea class="field" id="address" name="address"
+        rows="3" maxlength="500"
+        placeholder="House number, area, village/city, landmark"
+        autocomplete="street-address" required></textarea>
+    </div>
+
+    <div class="mb-3">
+      <label class="label">Your Location Map · Satellite</label>
+      <div id="map"></div>
+    </div>
+
+    <div class="flex gap-2 mb-3">
+      <button type="button" id="location-btn" class="map-btn flex-1">
+        <i data-lucide="locate-fixed" width="15" class="inline"></i>
+        Use My GPS
+      </button>
+      <button type="button" id="satellite-btn" class="map-btn">
+        Satellite
+      </button>
+    </div>
+
+    <p id="location-status" class="text-white/50 text-xs mb-3" role="status">
+      Map ready. Tap "Use My GPS" to find your exact location.
+    </p>
+
+    <div class="grid grid-cols-2 gap-3">
+      <div>
+        <label class="label" for="latitude">Latitude</label>
+        <input class="field" id="latitude" readonly placeholder="Not detected">
+      </div>
+      <div>
+        <label class="label" for="longitude">Longitude</label>
+        <input class="field" id="longitude" readonly placeholder="Not detected">
+      </div>
+    </div>
+
+    <p class="text-white/30 text-[10px] mt-2">
+      GPS accuracy is shown in metres. You can drag the map marker to adjust your pickup point.
+    </p>
+  </div>
+
+  <div class="section">
+    <h2 class="font-extrabold text-lg mb-5">Bike Details</h2>
+
+    <div class="mb-4">
+      <label class="label" for="bike-brand">Bike Brand *</label>
+      <select class="field" id="bike-brand" required>
+        <option value="">Select brand</option>
+        <option>Hero</option>
+        <option>Honda</option>
+        <option>TVS</option>
+        <option>Bajaj</option>
+        <option>Royal Enfield</option>
+        <option>Yamaha</option>
+        <option>Suzuki</option>
+        <option>KTM</option>
+        <option>Ola Electric</option>
+        <option>Ather</option>
+        <option>Other</option>
+      </select>
+    </div>
+
+    <div class="mb-4">
+      <label class="label" for="bike-model">Bike Model *</label>
+      <select class="field" id="bike-model" required>
+        <option value="">First select bike brand</option>
+      </select>
+    </div>
+
+    <div class="mb-4">
+      <label class="label" for="registration">Registration Number (Optional)</label>
+      <input class="field" id="registration"
+        placeholder="e.g. MH18AB1234" maxlength="20"
+        autocapitalize="characters">
+    </div>
+
+    <div>
+      <label class="label" for="problem">Bike Problem (Optional)</label>
+      <textarea class="field" id="problem" rows="3"
+        maxlength="1000"
+        placeholder="Describe the issue with your bike"></textarea>
+    </div>
+  </div>
+
+  <div class="rounded-2xl p-4 mb-5 bg-emerald-500/[0.07] border border-emerald-500/20">
+    <div class="flex gap-3 items-start">
+      <i data-lucide="info" class="green shrink-0 mt-0.5"></i>
+      <p class="text-white/60 text-xs leading-relaxed">
+        Check your booking details before continuing.
+        The ₹99 booking charge will be shown on the next payment page.
+      </p>
+    </div>
+  </div>
+
+  <button class="primary-btn" id="confirm-btn" type="submit" disabled>
+    <i data-lucide="arrow-right" width="20"></i>
+    CONTINUE TO PAYMENT · ₹99
+  </button>
+
+  <p id="message" class="text-center text-xs mt-4 text-white/50" role="status"></p>
+
+  <p class="text-center text-white/25 text-[10px] mt-5">
+    RideFix Premium · Pickup From Home Service
+  </p>
+</form>
+</main>
+</div>
+
+<audio id="panda-music" src="./music.mp3" loop preload="auto"></audio>
+
+<script type="module">
+import {
+  initializeApp, getApps, getApp
+} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+
+import {
+  getDatabase, ref, push, set
+} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDyAqz5_6-i7xIlPAdMUBhdVCZwV262Prw",
+  authDomain: "ridefix-final.firebaseapp.com",
+  databaseURL: "https://ridefix-final-default-rtdb.firebaseio.com",
+  projectId: "ridefix-final",
+  storageBucket: "ridefix-final.firebasestorage.app",
+  messagingSenderId: "175554582400",
+  appId: "1:175554582400:web:f40c9b80354d6963ab1365"
+};
+
+const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
+const db = getDatabase(app);
+const $ = id => document.getElementById(id);
+
+// Popular models shown according to the selected bike brand.
+const bikeModels = {
+  "Hero": ["Splendor Plus", "HF Deluxe", "Passion Plus", "Glamour", "Super Splendor", "Xtreme 125R", "Other"],
+  "Honda": ["Activa", "Activa 125", "Shine", "SP 125", "Unicorn", "Dio", "Other"],
+  "TVS": ["Apache RTR 160", "Apache RTR 200", "Raider 125", "Jupiter", "NTORQ", "Sport", "XL100", "Other"],
+  "Bajaj": ["Pulsar 125", "Pulsar 150", "Pulsar NS160", "Pulsar N160", "Pulsar NS200", "Platina", "CT 110", "Other"],
+  "Royal Enfield": ["Classic 350", "Bullet 350", "Hunter 350", "Meteor 350", "Himalayan", "Other"],
+  "Yamaha": ["R15", "MT-15", "FZ", "FZS", "FZ-X", "Fascino", "Ray ZR", "Other"],
+  "Suzuki": ["Access 125", "Burgman Street", "Avenis", "Gixxer", "Gixxer SF", "Other"],
+  "KTM": ["Duke 125", "Duke 200", "Duke 250", "Duke 390", "RC 200", "Other"],
+  "Ola Electric": ["S1 X", "S1 Pro", "S1 Air", "Other"],
+  "Ather": ["450X", "450S", "Rizta", "Other"],
+  "Other": ["Other"]
+};
+
+const brandSelect = $("bike-brand");
+const modelSelect = $("bike-model");
+brandSelect.addEventListener("change", () => {
+  const brand = brandSelect.value;
+  modelSelect.innerHTML = '<option value="">Select bike model</option>';
+  (bikeModels[brand] || []).forEach(model => {
+    const option = document.createElement("option");
+    option.value = model;
+    option.textContent = model;
+    modelSelect.appendChild(option);
+  });
+  if (brand) {
+    const otherOption = document.createElement("option");
+    otherOption.value = "Not Listed";
+    otherOption.textContent = "Model not listed";
+    modelSelect.appendChild(otherOption);
+  }
+});
+
+const form = $("booking-form");
+const button = $("confirm-btn");
+const message = $("message");
+const phoneInput = $("phone");
+const locationBtn = $("location-btn");
+const locationStatus = $("location-status");
+
+let selectedService = {};
+let currentLocation = null;
+let marker = null;
+let accuracyCircle = null;
+let locationRequest = false;
+let addressRequest = 0;
+
+try {
+  selectedService = JSON.parse(localStorage.getItem("selected_service") || "{}");
+} catch {
+  selectedService = {};
+}
+
+$("service-title").textContent = "Pickup From Home Service";
+
+function updateSubmitState() {
+  const savedPhone = localStorage.getItem("ridefix_phone") || "";
+  const phoneValid = /^[6-9]\d{9}$/.test(savedPhone) &&
+                     phoneInput.value === savedPhone;
+
+  button.disabled = !phoneValid;
+}
+
+const savedPhone = localStorage.getItem("ridefix_phone") || "";
+
+if (/^[6-9]\d{9}$/.test(savedPhone)) {
+  phoneInput.value = savedPhone;
+  updateSubmitState();
+} else {
+  phoneInput.value = "";
+  phoneInput.placeholder = "Please login again";
+  message.textContent = "Registered mobile number not found. Please login again.";
+  button.disabled = true;
+}
+
+if (window.lucide) lucide.createIcons();
+
+/* MAP: unchanged */
+const map = L.map("map", {
+  zoomControl: true,
+  attributionControl: true
+}).setView([20.5937, 78.9629], 5);
+
+const imagery = L.tileLayer(
+  "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+  {
+    maxZoom: 19,
+    attribution: "Tiles &copy; Esri — Source: Esri, Maxar, Earthstar Geographics"
+  }
+).addTo(map);
+
+const labels = L.tileLayer(
+  "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",
+  {
+    maxZoom: 19,
+    attribution: "Labels &copy; Esri",
+    pane: "overlayPane"
+  }
+).addTo(map);
+
+$("satellite-btn").addEventListener("click", () => {
+  if (!map.hasLayer(imagery)) map.addLayer(imagery);
+  if (!map.hasLayer(labels)) map.addLayer(labels);
+  locationStatus.textContent =
+    "Satellite imagery with available place labels is enabled.";
+  setTimeout(() => map.invalidateSize(), 100);
+});
+
+function setMarker(lat, lng, accuracy) {
+  if (marker) map.removeLayer(marker);
+  if (accuracyCircle) map.removeLayer(accuracyCircle);
+
+  marker = L.marker([lat, lng], {
+    draggable: true,
+    title: "Your service location"
+  }).addTo(map);
+
+  marker.bindPopup("Your service location").openPopup();
+
+  if (Number.isFinite(accuracy) && accuracy > 0) {
+    accuracyCircle = L.circle([lat, lng], {
+      radius: accuracy,
+      color: "#10b981",
+      weight: 1,
+      fillColor: "#10b981",
+      fillOpacity: 0.12
+    }).addTo(map);
+  }
+
+  marker.on("dragend", async () => {
+    const point = marker.getLatLng();
+    currentLocation = {
+      latitude: point.lat,
+      longitude: point.lng,
+      accuracy: null,
+      source: "map_pin"
+    };
+
+    $("latitude").value = point.lat.toFixed(7);
+    $("longitude").value = point.lng.toFixed(7);
+
+    if (accuracyCircle) {
+      map.removeLayer(accuracyCircle);
+      accuracyCircle = null;
+    }
+
+    locationStatus.textContent = "Map pin moved. Updating address...";
+    await reverseGeocode(point.lat, point.lng);
+  });
+}
+
+async function reverseGeocode(lat, lng) {
+  const requestId = ++addressRequest;
+
+  try {
+    const url = new URL("https://nominatim.openstreetmap.org/reverse");
+    url.searchParams.set("format", "jsonv2");
+    url.searchParams.set("lat", String(lat));
+    url.searchParams.set("lon", String(lng));
+    url.searchParams.set("zoom", "18");
+    url.searchParams.set("addressdetails", "1");
+
+    const response = await fetch(url.toString(), {
+      headers: { "Accept": "application/json" }
+    });
+
+    if (!response.ok) throw new Error("Address lookup failed");
+
+    const data = await response.json();
+    if (requestId !== addressRequest) return;
+
+    const a = data.address || {};
+    const parts = [
+      a.house_number,
+      a.road || a.pedestrian || a.residential,
+      a.neighbourhood || a.suburb || a.hamlet,
+      a.village || a.town || a.city || a.municipality,
+      a.county || a.state_district,
+      a.state,
+      a.postcode
+    ].filter(Boolean);
+
+    const uniqueParts = [...new Set(parts)];
+    const address = uniqueParts.join(", ") || data.display_name;
+
+    if (address) {
+      $("address").value = address.slice(0, 500);
+      locationStatus.textContent =
+        "Location address updated. Coordinates are saved below.";
+    } else {
+      locationStatus.textContent =
+        "GPS found, but the address could not be determined. Enter your address manually.";
+    }
+  } catch (error) {
+    console.warn("Reverse geocoding error:", error);
+    if (requestId === addressRequest) {
+      locationStatus.textContent =
+        "GPS coordinates found, but village/address lookup failed. You can enter the address manually.";
+    }
+  }
+}
+
+function finishLocationRequest() {
+  locationRequest = false;
+  locationBtn.disabled = false;
+  locationBtn.innerHTML =
+    '<i data-lucide="locate-fixed" width="15" class="inline"></i> Use My GPS';
+  if (window.lucide) lucide.createIcons();
+}
+
+/* NEW: Ask for location permission when the page opens */
+async function askLocationPermissionOnLoad() {
+  if (!window.isSecureContext || !navigator.geolocation) {
+    return;
+  }
+
+  try {
+    if (navigator.permissions?.query) {
+      const permission = await navigator.permissions.query({
+        name: "geolocation"
+      });
+
+      if (permission.state === "granted") {
+        locationStatus.textContent =
+          'Location permission already granted. Tap "Use My GPS" to find your location.';
+        return;
+      }
+
+      if (permission.state === "denied") {
+        locationStatus.textContent =
+          "Location permission is blocked. Allow Location in your browser site settings.";
+        return;
+      }
+    }
+  } catch (error) {
+    // Use the standard geolocation permission request below.
+  }
+
+  navigator.geolocation.getCurrentPosition(
+    () => {
+      locationStatus.textContent =
+        'Location permission granted. Tap "Use My GPS" to show your location on the map.';
+    },
+    error => {
+      if (error.code === 1) {
+        locationStatus.textContent =
+          "Location permission was not granted. Allow Location access in browser settings.";
+      }
+    },
+    {
+      enableHighAccuracy: true,
+      timeout: 30000,
+      maximumAge: 0
+    }
+  );
+}
+
+askLocationPermissionOnLoad();
+
+/* EXISTING: Use My GPS button */
+locationBtn.addEventListener("click", () => {
+  if (locationRequest) return;
+
+  if (!window.isSecureContext) {
+    locationStatus.textContent =
+      "GPS requires HTTPS. Open your GitHub Pages website using its https:// address.";
+    return;
+  }
+
+  if (!navigator.geolocation) {
+    locationStatus.textContent =
+      "GPS is not supported by this browser. Enter your address manually.";
+    return;
+  }
+
+  locationRequest = true;
+  locationBtn.disabled = true;
+  locationBtn.textContent = "Finding GPS...";
+  locationStatus.textContent =
+    "Waiting for your phone's GPS. Allow location permission when asked.";
+
+  navigator.geolocation.getCurrentPosition(
+    async position => {
+      try {
+        const lat = position.coords.latitude;
+        const lng = position.coords.longitude;
+        const accuracy = position.coords.accuracy;
+
+        currentLocation = {
+          latitude: lat,
+          longitude: lng,
+          accuracy: accuracy,
+          source: "gps"
+        };
+
+        $("latitude").value = lat.toFixed(7);
+        $("longitude").value = lng.toFixed(7);
+
+        setMarker(lat, lng, accuracy);
+        map.setView([lat, lng], 18, { animate: true });
+
+        const accuracyText = Number.isFinite(accuracy)
+          ? Math.round(accuracy) + " metres"
+          : "unknown";
+
+        locationStatus.textContent =
+          "GPS detected. Accuracy: approximately " + accuracyText +
+          ". Finding village and address...";
+
+        await reverseGeocode(lat, lng);
+      } finally {
+        finishLocationRequest();
+      }
+    },
+    error => {
+      finishLocationRequest();
+
+      const errors = {
+        1: "Location permission denied. Allow location access in your browser settings.",
+        2: "GPS location is unavailable. Turn on your phone's Location setting and try again.",
+        3: "GPS request timed out. Try again outdoors with a clear view of the sky."
+      };
+
+      locationStatus.textContent =
+        errors[error.code] ||
+        "Unable to detect GPS. Please enter your address manually.";
+    },
+    {
+      enableHighAccuracy: true,
+      timeout: 30000,
+      maximumAge: 0
+    }
+  );
+});
+
+/* EXISTING: Firebase booking */
+form.addEventListener("submit", async event => {
+  event.preventDefault();
+
+  const userPhone = phoneInput.value.trim();
+  const loggedInPhone = localStorage.getItem("ridefix_phone") || "";
+
+  if (
+    !loggedInPhone ||
+    !/^[6-9]\d{9}$/.test(loggedInPhone) ||
+    userPhone !== loggedInPhone
+  ) {
+    message.textContent =
+      "Please login again with your registered mobile number.";
+
+    if (confirm("Please login before booking. Open login page?")) {
+      window.location.href = "login2.html";
+    }
+    return;
+  }
+
+  if (!form.checkValidity()) {
+    form.reportValidity();
+    return;
+  }
+
+  if (!/^[6-9]\d{9}$/.test(userPhone)) {
+    message.textContent = "Please check your registered mobile number.";
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = "Saving booking...";
+  message.textContent = "";
+
+  const booking = {
+    service: "Pickup From Home Service",
+    serviceType: "pickup_from_home",
+    amount: 99,
+    currency: "INR",
+    customerName: $("customer-name").value.trim(),
+    userPhone: userPhone,
+    address: $("address").value.trim(),
+    bikeBrand: $("bike-brand").value,
+    bikeModel: $("bike-model").value.trim(),
+    registrationNumber: $("registration").value.trim().toUpperCase(),
+    problem: $("problem").value.trim(),
+
+    latitude: currentLocation?.latitude ?? null,
+    longitude: currentLocation?.longitude ?? null,
+    locationAccuracyMeters: currentLocation?.accuracy ?? null,
+    locationSource: currentLocation?.source ?? null,
+
+    status: "awaiting_payment",
+    paymentStatus: "unpaid",
+    agentAssigned: false,
+    timestamp: Date.now()
+  };
+
+  try {
+    const bookingRef = push(ref(db, "bookings/" + userPhone));
+    await set(bookingRef, booking);
+
+    localStorage.setItem("ridefix_pending_booking_id", bookingRef.key);
+    localStorage.setItem("ridefix_pending_booking_phone", userPhone);
+
+    window.location.href =
+      "payment.html?bookingId=" + encodeURIComponent(bookingRef.key);
+  } catch (error) {
+    console.error("Booking save failed:", error);
+
+    message.textContent =
+      "Booking could not be saved. Please check your connection and try again.";
+
+    button.disabled = false;
+    button.innerHTML =
+      '<i data-lucide="arrow-right" width="20"></i> CONTINUE TO PAYMENT · ₹99';
+
+    if (window.lucide) lucide.createIcons();
+  }
+});
+
+map.whenReady(() => {
+  setTimeout(() => map.invalidateSize(), 200);
+});
+
+window.addEventListener("resize", () => {
+  map.invalidateSize();
+});
+
+/* EXISTING: Music */
+const pandaMusic = $("panda-music");
+pandaMusic.volume = 0.35;
+
+if (sessionStorage.getItem("play_booking_music") === "yes") {
+  pandaMusic.volume = 0.5;
+  pandaMusic.play().then(() => {
+    sessionStorage.removeItem("play_booking_music");
+  }).catch(error => {
+    console.log("Music autoplay blocked:", error);
+  });
+} else {
+  pandaMusic.play().catch(() => {
+    console.log("Music autoplay blocked by browser.");
+  });
+}
+
+if (window.lucide) lucide.createIcons();
+</script>
+</body>
+</html>
