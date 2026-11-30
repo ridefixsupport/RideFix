@@ -1,0 +1,756 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#020b08">
+<title>RideFix | Premium System Lock</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet">
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --green:#00ff9c;
+  --emerald:#00c982;
+  --bg:#020b08;
+}
+
+body{
+  min-height:100vh;
+  min-height:100dvh;
+  background:var(--bg);
+  color:#fff;
+  font-family:Inter,sans-serif;
+  overflow:hidden;
+}
+
+.background{
+  position:fixed;
+  inset:0;
+  background:
+    radial-gradient(ellipse at 50% 40%,#00ff9c15,transparent 48%),
+    radial-gradient(ellipse at 10% 90%,#007d4b20,transparent 45%),
+    #020b08;
+}
+
+.grid{
+  position:fixed;
+  inset:0;
+  opacity:.16;
+  background-image:
+    linear-gradient(#00ff9c12 1px,transparent 1px),
+    linear-gradient(90deg,#00ff9c12 1px,transparent 1px);
+  background-size:35px 35px;
+  mask-image:radial-gradient(ellipse,black,transparent 80%);
+  pointer-events:none;
+}
+
+.scan{
+  position:fixed;
+  z-index:1;
+  top:-20%;
+  left:0;
+  width:100%;
+  height:140px;
+  background:linear-gradient(transparent,#00ff9c0b,transparent);
+  animation:scan 6s linear infinite;
+  pointer-events:none;
+}
+
+@keyframes scan{
+  to{transform:translateY(130vh)}
+}
+
+#particles{
+  position:fixed;
+  inset:0;
+  width:100%;
+  height:100%;
+  pointer-events:none;
+}
+
+.scene{
+  position:relative;
+  z-index:2;
+  width:100%;
+  min-height:100vh;
+  min-height:100dvh;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:26px 20px;
+  text-align:center;
+}
+
+.content{
+  width:100%;
+  max-width:430px;
+  opacity:0;
+  transform:scale(.78) translateY(30px);
+  filter:blur(12px);
+  animation:cinematic 1.5s cubic-bezier(.16,1,.3,1) 1s forwards;
+}
+
+@keyframes cinematic{
+  0%{opacity:0;transform:scale(.78) translateY(30px);filter:blur(12px)}
+  65%{opacity:1;filter:blur(0)}
+  100%{opacity:1;transform:scale(1);filter:blur(0)}
+}
+
+.brand{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:12px;
+  margin-bottom:25px;
+}
+
+.brandIcon{
+  width:49px;
+  height:49px;
+  display:grid;
+  place-items:center;
+  border:1px solid #00ff9c55;
+  background:linear-gradient(145deg,#063c2a,#021b12);
+  border-radius:15px;
+  color:var(--green);
+  box-shadow:0 0 28px #00ff9c24;
+}
+
+.brandName{
+  font-size:29px;
+  font-weight:900;
+  letter-spacing:-1.5px;
+}
+
+.brandName span{color:var(--green)}
+
+.badge{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  color:#71ffc2;
+  font-size:10px;
+  font-weight:800;
+  letter-spacing:2.5px;
+  padding:10px 15px;
+  border:1px solid #00ff9c35;
+  background:#00ff9c09;
+  border-radius:30px;
+  margin-bottom:28px;
+}
+
+.diamond{
+  color:var(--green);
+  font-size:12px;
+  text-shadow:0 0 12px var(--green);
+}
+
+.lockStage{
+  width:148px;
+  height:148px;
+  margin:0 auto 29px;
+  display:grid;
+  place-items:center;
+  border-radius:50%;
+  position:relative;
+  background:radial-gradient(circle,#00ff9c20,transparent 70%);
+  border:1px solid #00ff9c3d;
+  box-shadow:0 0 60px #00ff9c15,inset 0 0 30px #00ff9c0c;
+  animation:lockEntry 1.4s cubic-bezier(.2,.9,.3,1) .5s both;
+}
+
+@keyframes lockEntry{
+  0%{opacity:0;transform:scale(.2) rotate(-45deg)}
+  70%{opacity:1;transform:scale(1.12) rotate(4deg)}
+  100%{opacity:1;transform:scale(1) rotate(0)}
+}
+
+.ring{
+  position:absolute;
+  inset:-13px;
+  border:1px solid #00ff9c55;
+  border-radius:50%;
+  border-top-color:transparent;
+  border-bottom-color:transparent;
+  animation:spin 5s linear infinite;
+}
+
+.ring2{
+  position:absolute;
+  inset:-23px;
+  border:1px dashed #00ff9c40;
+  border-radius:50%;
+  animation:spin 12s linear infinite reverse;
+}
+
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.lockSvg{
+  width:76px;
+  height:76px;
+  overflow:visible;
+  color:var(--green);
+  filter:drop-shadow(0 0 14px #00ff9c65);
+  animation:lockFloat 3s ease-in-out infinite;
+}
+
+@keyframes lockFloat{
+  0%,100%{transform:translateY(0);filter:drop-shadow(0 0 10px #00ff9c50)}
+  50%{transform:translateY(-6px);filter:drop-shadow(0 0 25px #00ff9c)}
+}
+
+.kicker{
+  font-size:10px;
+  font-weight:800;
+  letter-spacing:2.5px;
+  color:#ffcf86;
+  margin-bottom:15px;
+  animation:fadeUp .8s ease 1.7s both;
+}
+
+h1{
+  font-size:clamp(37px,10vw,48px);
+  line-height:1.12;
+  letter-spacing:-2px;
+  font-weight:900;
+  animation:fadeUp .9s ease 1.9s both;
+}
+
+h1 span{
+  display:block;
+  margin-top:6px;
+  color:var(--green);
+  text-shadow:0 0 28px #00ff9c35;
+}
+
+.description{
+  color:#8ca69a;
+  font-size:12px;
+  line-height:1.9;
+  max-width:330px;
+  margin:18px auto 0;
+  animation:fadeUp .9s ease 2.2s both;
+}
+
+@keyframes fadeUp{
+  from{opacity:0;transform:translateY(18px)}
+  to{opacity:1;transform:translateY(0)}
+}
+
+.owner{
+  margin:28px auto 0;
+  padding:18px 10px;
+  border-top:1px solid #00ff9c28;
+  border-bottom:1px solid #00ff9c28;
+  background:linear-gradient(90deg,transparent,#00ff9c09,transparent);
+  animation:fadeUp 1s ease 2.6s both;
+}
+
+.ownerLabel{
+  color:#6c9683;
+  font-size:9px;
+  font-weight:800;
+  letter-spacing:4px;
+  margin-bottom:12px;
+}
+
+.ownerLabel span{color:var(--green);padding:0 5px}
+
+.ownerName{
+  font-family:Orbitron,Inter,sans-serif;
+  font-size:clamp(19px,5.5vw,25px);
+  line-height:1.5;
+  font-weight:900;
+  letter-spacing:1px;
+  color:#eafff4;
+  text-shadow:0 0 22px #00ff9c3b;
+  overflow-wrap:anywhere;
+}
+
+.ownerName span{color:var(--green)}
+
+.ownerLine{
+  width:90px;
+  height:2px;
+  margin:12px auto 0;
+  background:linear-gradient(90deg,transparent,#00ff9c,transparent);
+  box-shadow:0 0 12px #00ff9c;
+}
+
+.coming{
+  margin-top:24px;
+  font-size:10px;
+  letter-spacing:2px;
+  font-weight:800;
+  color:#a3cdb8;
+  animation:fadeUp .8s ease 2.9s both;
+}
+
+.statusDot{
+  display:inline-block;
+  width:7px;
+  height:7px;
+  border-radius:50%;
+  background:var(--green);
+  margin-right:8px;
+  box-shadow:0 0 12px var(--green);
+  animation:statusPulse 1.3s infinite;
+}
+
+@keyframes statusPulse{
+  50%{opacity:.3;transform:scale(.7)}
+}
+
+.dots{display:inline-flex;gap:4px;margin-left:5px}
+
+.dots i{
+  width:4px;
+  height:4px;
+  background:var(--green);
+  border-radius:50%;
+  animation:blink 1s infinite alternate;
+}
+
+.dots i:nth-child(2){animation-delay:.3s}
+.dots i:nth-child(3){animation-delay:.6s}
+
+@keyframes blink{
+  to{opacity:.15;transform:scale(.7)}
+}
+
+.footer{
+  margin-top:25px;
+  color:#496456;
+  font-size:9px;
+  letter-spacing:1.5px;
+  line-height:1.8;
+  animation:fadeUp .8s ease 3.2s both;
+}
+
+.soundButton,.replay{
+  position:fixed;
+  z-index:5;
+  border:1px solid #00ff9c40;
+  background:#06170fee;
+  color:#a0ffce;
+  padding:11px 14px;
+  border-radius:30px;
+  font-family:Inter,sans-serif;
+  font-size:10px;
+  font-weight:700;
+  letter-spacing:1px;
+}
+
+.soundButton{top:16px;right:14px}
+.replay{bottom:16px;right:14px}
+
+button{cursor:pointer}
+
+.startCover{
+  position:fixed;
+  z-index:10;
+  inset:0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex-direction:column;
+  gap:15px;
+  background:#020b08;
+  transition:opacity .7s,visibility .7s;
+}
+
+.startCover.hide{
+  opacity:0;
+  visibility:hidden;
+  pointer-events:none;
+}
+
+.startIcon{
+  width:76px;
+  height:76px;
+  border:1px solid #00ff9c65;
+  border-radius:24px;
+  display:grid;
+  place-items:center;
+  color:var(--green);
+  box-shadow:0 0 40px #00ff9c19;
+  animation:lockFloat 2s infinite;
+}
+
+.startTitle{
+  font-size:28px;
+  font-weight:900;
+  letter-spacing:-1px;
+}
+
+.startTitle span{color:var(--green)}
+
+.startText{
+  color:#789888;
+  font-size:11px;
+  letter-spacing:2px;
+  margin-bottom:10px;
+}
+
+.startBtn{
+  border:0;
+  color:#00180d;
+  font-weight:900;
+  font-size:11px;
+  letter-spacing:1.5px;
+  padding:16px 25px;
+  border-radius:12px;
+  background:linear-gradient(100deg,#00ff9c,#83ffd0);
+  box-shadow:0 0 30px #00ff9c28;
+}
+
+.startBtn:active{transform:scale(.97)}
+
+.startNote{
+  color:#557667;
+  font-size:9px;
+  letter-spacing:1.7px;
+  margin-top:7px;
+}
+
+@media(max-height:720px){
+  .scene{padding:20px 18px}
+  .brand{margin-bottom:15px}
+  .badge{margin-bottom:15px}
+  .lockStage{width:112px;height:112px;margin-bottom:18px}
+  .lockSvg{width:59px;height:59px}
+  .ring2{inset:-17px}
+  .owner{margin-top:17px;padding:12px 8px}
+  .coming{margin-top:17px}
+  .footer{margin-top:15px}
+}
+</style>
+</head>
+
+<body>
+<div class="background"></div>
+<div class="grid"></div>
+<div class="scan"></div>
+<canvas id="particles"></canvas>
+
+<button class="soundButton" id="soundBtn">SOUND: OFF</button>
+
+<div class="startCover" id="cover">
+  <div class="startIcon">
+    <svg viewBox="0 0 48 48" width="38" height="38"
+      fill="none" stroke="currentColor" stroke-width="2.5"
+      stroke-linecap="round" stroke-linejoin="round">
+      <path d="M27 3 10 26h12l-2 19 18-25H25z"/>
+    </svg>
+  </div>
+  <div class="startTitle">Ride<span>Fix</span></div>
+  <div class="startText">A NEW ERA IS LOADING</div>
+  <button class="startBtn" id="startBtn">ENTER EXPERIENCE</button>
+  <div class="startNote">CINEMATIC INTRO / 10 SECONDS</div>
+</div>
+
+<main class="scene">
+  <div class="content" id="content">
+
+    <div class="brand">
+      <div class="brandIcon">
+        <svg viewBox="0 0 48 48" width="32" height="32"
+          fill="none" stroke="currentColor" stroke-width="2.5"
+          stroke-linecap="round" stroke-linejoin="round">
+          <path d="M27 3 10 26h12l-2 19 18-25H25z"/>
+        </svg>
+      </div>
+      <div class="brandName">Ride<span>Fix</span></div>
+    </div>
+
+    <div class="badge">
+      <span class="diamond">◆</span>
+      PREMIUM SYSTEM NOTICE
+    </div>
+
+    <div class="lockStage">
+      <div class="ring"></div>
+      <div class="ring2"></div>
+
+      <svg class="lockSvg" viewBox="0 0 100 100"
+        fill="none" stroke="currentColor" stroke-width="4"
+        stroke-linecap="round" stroke-linejoin="round">
+        <rect x="23" y="43" width="54" height="42" rx="8"
+          fill="#00ff9c" fill-opacity=".08"/>
+        <path d="M34 43V30a16 16 0 0 1 32 0v13"/>
+        <circle cx="50" cy="59" r="4"/>
+        <path d="M50 63v9"/>
+      </svg>
+    </div>
+
+    <div class="kicker">
+      <span class="statusDot"></span>
+      SYSTEM TEMPORARILY LOCKED
+    </div>
+
+    <h1>
+      THIS APP IS
+      <span>CLOSED.</span>
+    </h1>
+
+    <p class="description">
+      We're preparing something extraordinary.
+      A brand-new RideFix experience is coming soon.
+      <br>
+      Stay tuned for the next chapter.
+    </p>
+
+    <div class="owner">
+      <div class="ownerLabel">
+        FOUNDER <span>/</span> CREATOR
+      </div>
+      <div class="ownerName">
+        SHASHIKANT <span>GAVIT</span>
+      </div>
+      <div class="ownerLine"></div>
+    </div>
+
+    <div class="coming">
+      <span class="statusDot"></span>
+      NEW VERSION COMING SOON
+      <span class="dots"><i></i><i></i><i></i></span>
+    </div>
+
+    <div class="footer">
+      RIDEFIX © 2026<br>
+      BUILT FOR THE NEXT LEVEL
+    </div>
+
+  </div>
+</main>
+
+<button class="replay" id="replayBtn">REPLAY INTRO</button>
+
+<script>
+/* Emerald particle animation */
+const canvas=document.getElementById("particles");
+const ctx=canvas.getContext("2d");
+let particles=[];
+let dpr=1;
+
+function resize(){
+  dpr=Math.min(window.devicePixelRatio||1,2);
+  canvas.width=innerWidth*dpr;
+  canvas.height=innerHeight*dpr;
+  canvas.style.width=innerWidth+"px";
+  canvas.style.height=innerHeight+"px";
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+resize();
+addEventListener("resize",resize);
+
+function particle(){
+  return {
+    x:Math.random()*innerWidth,
+    y:Math.random()*innerHeight,
+    r:Math.random()*1.8+.4,
+    speed:Math.random()*.65+.15,
+    alpha:Math.random()*.6+.15,
+    drift:(Math.random()-.5)*.5
+  };
+}
+
+for(let i=0;i<85;i++)particles.push(particle());
+
+function draw(){
+  ctx.clearRect(0,0,innerWidth,innerHeight);
+  for(const p of particles){
+    p.y-=p.speed;
+    p.x+=p.drift;
+
+    if(p.y<0){
+      p.y=innerHeight;
+      p.x=Math.random()*innerWidth;
+    }
+    if(p.x<0)p.x=innerWidth;
+    if(p.x>innerWidth)p.x=0;
+
+    ctx.beginPath();
+    ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+    ctx.fillStyle=`rgba(0,255,156,${p.alpha})`;
+    ctx.shadowColor="#00ff9c";
+    ctx.shadowBlur=8;
+    ctx.fill();
+  }
+  ctx.shadowBlur=0;
+  requestAnimationFrame(draw);
+}
+draw();
+
+/* Cinematic audio generated in the browser */
+let audioCtx=null;
+let master=null;
+let soundOn=false;
+let soundTimers=[];
+let started=false;
+let introTimer=null;
+
+function initAudio(){
+  if(!audioCtx){
+    audioCtx=new(window.AudioContext||window.webkitAudioContext)();
+    master=audioCtx.createGain();
+    master.gain.value=.55;
+    master.connect(audioCtx.destination);
+  }
+}
+
+function tone(freq,duration,type="sine",volume=.07,delay=0){
+  if(!audioCtx||!soundOn)return;
+
+  const t=audioCtx.currentTime+delay;
+  const osc=audioCtx.createOscillator();
+  const gain=audioCtx.createGain();
+
+  osc.type=type;
+  osc.frequency.setValueAtTime(freq,t);
+  gain.gain.setValueAtTime(.0001,t);
+  gain.gain.exponentialRampToValueAtTime(Math.max(.0002,volume),t+.04);
+  gain.gain.exponentialRampToValueAtTime(.0001,t+duration);
+
+  osc.connect(gain);
+  gain.connect(master);
+  osc.start(t);
+  osc.stop(t+duration+.05);
+}
+
+function sweep(start,end,duration,volume=.045,delay=0){
+  if(!audioCtx||!soundOn)return;
+
+  const t=audioCtx.currentTime+delay;
+  const osc=audioCtx.createOscillator();
+  const gain=audioCtx.createGain();
+
+  osc.type="sawtooth";
+  osc.frequency.setValueAtTime(start,t);
+  osc.frequency.exponentialRampToValueAtTime(end,t+duration);
+
+  gain.gain.setValueAtTime(.0001,t);
+  gain.gain.linearRampToValueAtTime(volume,t+duration*.7);
+  gain.gain.exponentialRampToValueAtTime(.0001,t+duration);
+
+  osc.connect(gain);
+  gain.connect(master);
+  osc.start(t);
+  osc.stop(t+duration+.05);
+}
+
+function schedule(fn,ms){
+  const id=setTimeout(()=>{
+    if(soundOn)fn();
+  },ms);
+  soundTimers.push(id);
+}
+
+function clearSoundTimers(){
+  soundTimers.forEach(clearTimeout);
+  soundTimers=[];
+}
+
+function cinematicAudio(){
+  if(!soundOn)return;
+  clearSoundTimers();
+
+  // 0s: low cinematic startup rumble
+  tone(48,2.2,"sawtooth",.025);
+  sweep(70,260,2.1,.035,.25);
+
+  // 1.3s: futuristic startup chimes
+  schedule(()=>tone(220,1,"sine",.065),1300);
+  schedule(()=>tone(330,1.1,"sine",.06),1650);
+  schedule(()=>tone(440,1.3,"sine",.055),2000);
+
+  // 2.8s: lock activation sound
+  schedule(()=>{
+    tone(95,.5,"triangle",.1);
+    tone(740,.35,"sine",.065,.08);
+    tone(1100,.5,"sine",.04,.18);
+  },2800);
+
+  // 4s: cinematic rising sound
+  schedule(()=>sweep(100,850,2.5,.04),4000);
+
+  // 6.5s: dramatic reveal
+  schedule(()=>{
+    tone(55,1.2,"sine",.12);
+    tone(110,1,"triangle",.09,.03);
+    tone(660,.8,"sine",.06,.08);
+    tone(990,1.2,"sine",.045,.2);
+  },6500);
+
+  // 8s: final emerald chime
+  schedule(()=>{
+    tone(392,1.3,"sine",.06);
+    tone(494,1.4,"sine",.05,.2);
+    tone(587,1.7,"sine",.045,.4);
+  },8000);
+}
+
+function setSoundButton(){
+  document.getElementById("soundBtn").textContent=
+    soundOn?"SOUND: ON":"SOUND: OFF";
+}
+
+function startSound(){
+  initAudio();
+  audioCtx.resume();
+  soundOn=true;
+  setSoundButton();
+}
+
+function stopSound(){
+  soundOn=false;
+  clearSoundTimers();
+  setSoundButton();
+}
+
+function playIntro(){
+  started=true;
+
+  if(introTimer)clearTimeout(introTimer);
+
+  const content=document.getElementById("content");
+  content.style.animation="none";
+  void content.offsetWidth;
+  content.style.animation=
+    "cinematic 1.5s cubic-bezier(.16,1,.3,1) 1s forwards";
+
+  document.getElementById("cover").classList.add("hide");
+
+  cinematicAudio();
+
+  // Intro duration: 10 seconds.
+  // The closed screen remains visible afterwards.
+  introTimer=setTimeout(()=>{},10000);
+}
+
+document.getElementById("startBtn").addEventListener("click",()=>{
+  startSound();
+  playIntro();
+});
+
+document.getElementById("soundBtn").addEventListener("click",()=>{
+  if(soundOn){
+    stopSound();
+  }else{
+    startSound();
+    if(started)cinematicAudio();
+  }
+});
+
+document.getElementById("replayBtn").addEventListener("click",()=>{
+  if(!soundOn)startSound();
+  clearSoundTimers();
+  document.getElementById("cover").classList.remove("hide");
+});
+</script>
+</body>
+</html>
