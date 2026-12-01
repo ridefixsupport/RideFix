@@ -1,0 +1,220 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RideFix | Rider Approval</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#08090a;color:#fff;font-family:Arial,sans-serif}
+.panel{background:#111315;border:1px solid #272b2e;border-radius:16px}
+.btn{padding:11px 14px;border-radius:10px;font-weight:700;cursor:pointer}
+.green{background:#10b981;color:#06120d}
+.red{background:#7f1d1d;color:white}
+input,select{background:#191c1f;border:1px solid #34393d;padding:12px;border-radius:10px;color:white;width:100%}
+.muted{color:#9ca3af}
+</style>
+</head>
+<body class="min-h-screen p-4 sm:p-8">
+
+<main class="max-w-3xl mx-auto">
+  <header class="flex justify-between items-center mb-7">
+    <div>
+      <h1 class="text-2xl font-extrabold">Ride<span class="text-emerald-400">Fix</span></h1>
+      <p class="muted text-sm mt-1">Rider Approval Panel</p>
+    </div>
+    <button class="btn border border-gray-700" id="refreshBtn">↻ Refresh</button>
+  </header>
+
+  <section class="grid grid-cols-3 gap-3 mb-5">
+    <div class="panel p-3"><p class="muted text-xs">Pending</p><p id="pendingCount" class="text-2xl font-bold">0</p></div>
+    <div class="panel p-3"><p class="muted text-xs">Approved</p><p id="approvedCount" class="text-2xl font-bold text-emerald-400">0</p></div>
+    <div class="panel p-3"><p class="muted text-xs">Rejected</p><p id="rejectedCount" class="text-2xl font-bold text-red-400">0</p></div>
+  </section>
+
+  <section class="panel p-4 sm:p-5">
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+      <h2 class="text-lg font-bold">Rider Requests</h2>
+      <select id="filter" style="width:auto;max-width:160px">
+        <option value="pending">Pending</option>
+        <option value="approved">Approved</option>
+        <option value="rejected">Rejected</option>
+        <option value="all">All Riders</option>
+      </select>
+    </div>
+    <p id="message" class="muted text-sm mb-4">Connecting to Firebase...</p>
+    <div id="riderList" class="space-y-3"></div>
+  </section>
+
+  <p class="muted text-xs mt-5 leading-relaxed">
+    RideFix Admin • Rider status management
+  </p>
+</main>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import {
+  getFirestore, collection, getDocs, doc, updateDoc
+} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDyAqz5_6-i7xIlPAdMUBhdVCZwV262Prw",
+  authDomain: "ridefix-final.firebaseapp.com",
+  projectId: "ridefix-final",
+  storageBucket: "ridefix-final.firebasestorage.app",
+  messagingSenderId: "175554582400",
+  appId: "1:175554582400:web:f40c9b80354d6963ab1365",
+  measurementId: "G-EMCTJE6773"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+const riderList = document.getElementById("riderList");
+const message = document.getElementById("message");
+const filter = document.getElementById("filter");
+
+let riders = [];
+let busy = false;
+
+function showMessage(text, error=false) {
+  message.textContent = text;
+  message.className = error
+    ? "text-sm text-red-400 mb-4"
+    : "muted text-sm mb-4";
+}
+
+function normalizedStatus(rider) {
+  return String(rider.status || "pending").trim().toLowerCase();
+}
+
+async function loadRiders() {
+  if (busy) return;
+  showMessage("Loading riders...");
+  riderList.replaceChildren();
+
+  try {
+    const snapshot = await getDocs(collection(db, "riders"));
+    riders = snapshot.docs.map(item => ({
+      id: item.id,
+      ...item.data()
+    }));
+    renderRiders();
+    showMessage("Rider list updated.");
+  } catch (error) {
+    console.error(error);
+    showMessage(
+      "Could not load riders. Firestore Rules may require authorized access.",
+      true
+    );
+  }
+}
+
+function renderRiders() {
+  riderList.replaceChildren();
+
+  const counts = {pending:0, approved:0, rejected:0};
+  riders.forEach(r => {
+    const status = normalizedStatus(r);
+    if (status in counts) counts[status]++;
+  });
+
+  document.getElementById("pendingCount").textContent = counts.pending;
+  document.getElementById("approvedCount").textContent = counts.approved;
+  document.getElementById("rejectedCount").textContent = counts.rejected;
+
+  const selected = filter.value;
+  const visible = riders.filter(r =>
+    selected === "all" || normalizedStatus(r) === selected
+  );
+
+  if (!visible.length) {
+    const empty = document.createElement("div");
+    empty.className = "panel p-5 text-center muted";
+    empty.textContent = "No riders in this category.";
+    riderList.appendChild(empty);
+    return;
+  }
+
+  visible.forEach(r => {
+    const status = normalizedStatus(r);
+    const card = document.createElement("article");
+    card.className = "panel p-4";
+
+    const name = document.createElement("h3");
+    name.className = "font-bold";
+    name.textContent = String(r.name || r.fullName || "RideFix Rider");
+
+    const phone = document.createElement("p");
+    phone.className = "muted text-sm mt-1";
+    phone.textContent = "Rider ID: " + r.id;
+
+    const statusText = document.createElement("p");
+    statusText.className = "text-xs font-bold mt-2 " +
+      (status === "approved" ? "text-emerald-400" :
+       status === "rejected" ? "text-red-400" : "text-amber-300");
+    statusText.textContent = "Status: " + status.toUpperCase();
+
+    card.append(name, phone, statusText);
+
+    const actions = document.createElement("div");
+    actions.className = "flex gap-2 mt-4";
+
+    if (status !== "approved") {
+      const approve = document.createElement("button");
+      approve.className = "btn green flex-1";
+      approve.textContent = "✓ Approve";
+      approve.disabled = busy;
+      approve.onclick = () => changeStatus(r.id, "approved");
+      actions.appendChild(approve);
+    }
+
+    if (status !== "rejected") {
+      const reject = document.createElement("button");
+      reject.className = "btn red flex-1";
+      reject.textContent = "✕ Reject";
+      reject.disabled = busy;
+      reject.onclick = () => changeStatus(r.id, "rejected");
+      actions.appendChild(reject);
+    }
+
+    if (actions.children.length) card.appendChild(actions);
+    riderList.appendChild(card);
+  });
+}
+
+async function changeStatus(id, status) {
+  if (busy) return;
+
+  const action = status === "approved" ? "approve" : "reject";
+  if (!confirm(`Are you sure you want to ${action} rider ${id}?`)) return;
+
+  busy = true;
+  showMessage("Updating rider status...");
+
+  try {
+    await updateDoc(doc(db, "riders", id), {status});
+    riders = riders.map(r => r.id === id ? {...r, status} : r);
+    renderRiders();
+    showMessage(`Rider status updated to ${status}.`);
+  } catch (error) {
+    console.error(error);
+    showMessage(
+      "Update failed. Firestore Rules may block this operation.",
+      true
+    );
+  } finally {
+    busy = false;
+    renderRiders();
+  }
+}
+
+document.getElementById("refreshBtn").addEventListener("click", loadRiders);
+filter.addEventListener("change", renderRiders);
+
+loadRiders();
+</script>
+</body>
+</html>

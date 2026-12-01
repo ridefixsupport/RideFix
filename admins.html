@@ -1,0 +1,856 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#050a08">
+<title>RideFix | Admin Control Hub</title>
+
+<style>
+:root{
+  --bg:#050a08;
+  --panel:#0b1410;
+  --panel2:#101d17;
+  --green:#00e6a0;
+  --green2:#00b77d;
+  --white:#f2fff9;
+  --muted:#8da49a;
+  --border:rgba(0,230,160,.15);
+  --danger:#ff6b6b;
+}
+
+*{
+  margin:0;
+  padding:0;
+  box-sizing:border-box;
+}
+
+html{
+  scroll-behavior:smooth;
+}
+
+body{
+  min-height:100vh;
+  font-family:Arial,Helvetica,sans-serif;
+  color:var(--white);
+  background:
+    radial-gradient(ellipse at 10% 0%,rgba(0,230,160,.10),transparent 35%),
+    radial-gradient(ellipse at 100% 60%,rgba(0,183,125,.07),transparent 35%),
+    var(--bg);
+  overflow-x:hidden;
+}
+
+button,input,a{
+  font:inherit;
+}
+
+button,a{
+  -webkit-tap-highlight-color:transparent;
+}
+
+a{
+  color:inherit;
+  text-decoration:none;
+}
+
+.background-grid{
+  position:fixed;
+  inset:0;
+  z-index:-1;
+  pointer-events:none;
+  opacity:.12;
+  background-image:
+    linear-gradient(rgba(0,230,160,.12) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(0,230,160,.12) 1px,transparent 1px);
+  background-size:45px 45px;
+  mask-image:linear-gradient(to bottom,black,transparent 85%);
+}
+
+.container{
+  width:min(1120px,100%);
+  margin:auto;
+  padding:24px 18px 45px;
+}
+
+/* TOP BAR */
+
+.topbar{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:14px;
+  padding:15px 17px;
+  border:1px solid var(--border);
+  border-radius:17px;
+  background:rgba(11,20,16,.82);
+  backdrop-filter:blur(18px);
+  animation:fadeDown .7s ease both;
+}
+
+.brand{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  min-width:0;
+}
+
+.logo{
+  width:44px;
+  height:44px;
+  display:grid;
+  place-items:center;
+  flex-shrink:0;
+  color:#001a10;
+  font-size:25px;
+  font-weight:900;
+  border-radius:13px;
+  background:linear-gradient(145deg,#4dffbd,#00bb7d);
+  box-shadow:0 0 25px rgba(0,230,160,.18);
+}
+
+.brand-name{
+  font-size:19px;
+  font-weight:900;
+  letter-spacing:1px;
+}
+
+.brand-name span{
+  color:var(--green);
+}
+
+.brand-sub{
+  margin-top:4px;
+  color:var(--muted);
+  font-size:10px;
+  letter-spacing:2px;
+}
+
+.status{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding:9px 11px;
+  border:1px solid var(--border);
+  border-radius:30px;
+  color:#a8ffdb;
+  font-size:11px;
+  white-space:nowrap;
+}
+
+.status-dot{
+  width:7px;
+  height:7px;
+  border-radius:50%;
+  background:var(--green);
+  box-shadow:0 0 12px var(--green);
+  animation:pulse 1.7s infinite;
+}
+
+/* HERO */
+
+.hero{
+  padding:48px 5px 30px;
+  animation:fadeUp .7s .1s ease both;
+}
+
+.eyebrow{
+  display:flex;
+  align-items:center;
+  gap:9px;
+  color:var(--green);
+  font-size:11px;
+  font-weight:800;
+  letter-spacing:3px;
+  text-transform:uppercase;
+}
+
+.eyebrow-line{
+  width:25px;
+  height:2px;
+  background:var(--green);
+}
+
+h1{
+  margin-top:17px;
+  max-width:760px;
+  font-size:clamp(34px,7vw,65px);
+  line-height:1.04;
+  letter-spacing:-2px;
+  font-weight:900;
+}
+
+h1 span{
+  color:var(--green);
+  text-shadow:0 0 35px rgba(0,230,160,.18);
+}
+
+.hero-description{
+  max-width:560px;
+  margin-top:17px;
+  color:var(--muted);
+  font-size:14px;
+  line-height:1.8;
+}
+
+/* SUMMARY */
+
+.summary{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:12px;
+  margin:7px 0 34px;
+  animation:fadeUp .7s .2s ease both;
+}
+
+.summary-box{
+  padding:17px;
+  border:1px solid var(--border);
+  border-radius:15px;
+  background:linear-gradient(145deg,rgba(16,29,23,.9),rgba(7,14,10,.8));
+}
+
+.summary-label{
+  color:var(--muted);
+  font-size:10px;
+  letter-spacing:1.5px;
+  text-transform:uppercase;
+}
+
+.summary-value{
+  margin-top:11px;
+  font-size:28px;
+  font-weight:900;
+}
+
+.summary-value small{
+  color:var(--green);
+  font-size:12px;
+  font-weight:600;
+}
+
+.summary-note{
+  margin-top:6px;
+  color:#748a80;
+  font-size:11px;
+}
+
+/* SECTION HEADER */
+
+.section-heading{
+  display:flex;
+  align-items:flex-end;
+  justify-content:space-between;
+  gap:15px;
+  margin-bottom:17px;
+}
+
+.section-title{
+  font-size:21px;
+  font-weight:800;
+}
+
+.section-subtitle{
+  margin-top:7px;
+  color:var(--muted);
+  font-size:12px;
+}
+
+.panel-count{
+  color:var(--green);
+  font-size:11px;
+  letter-spacing:1px;
+  white-space:nowrap;
+}
+
+/* SEARCH */
+
+.search-wrap{
+  position:relative;
+  margin-bottom:20px;
+}
+
+.search-icon{
+  position:absolute;
+  top:50%;
+  left:17px;
+  transform:translateY(-50%);
+  color:var(--green);
+  font-size:19px;
+  pointer-events:none;
+}
+
+#search{
+  width:100%;
+  height:51px;
+  padding:0 17px 0 48px;
+  outline:none;
+  color:var(--white);
+  background:rgba(11,20,16,.9);
+  border:1px solid var(--border);
+  border-radius:13px;
+  transition:.25s;
+}
+
+#search::placeholder{
+  color:#64796e;
+}
+
+#search:focus{
+  border-color:var(--green);
+  box-shadow:0 0 0 3px rgba(0,230,160,.08);
+}
+
+/* ADMIN CARDS */
+
+.grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:16px;
+}
+
+.card{
+  position:relative;
+  min-width:0;
+  overflow:hidden;
+  padding:22px;
+  border:1px solid var(--border);
+  border-radius:19px;
+  background:linear-gradient(145deg,rgba(15,28,21,.96),rgba(7,14,10,.96));
+  transition:transform .3s,border-color .3s,box-shadow .3s;
+  animation:fadeUp .6s ease both;
+}
+
+.card::before{
+  content:"";
+  position:absolute;
+  top:0;
+  left:0;
+  width:100%;
+  height:2px;
+  background:linear-gradient(90deg,transparent,var(--green),transparent);
+  opacity:.6;
+}
+
+.card::after{
+  content:"";
+  position:absolute;
+  right:-65px;
+  top:-65px;
+  width:140px;
+  height:140px;
+  border-radius:50%;
+  background:rgba(0,230,160,.045);
+  pointer-events:none;
+}
+
+.card:hover{
+  transform:translateY(-5px);
+  border-color:rgba(0,230,160,.48);
+  box-shadow:0 15px 40px rgba(0,0,0,.25),0 0 25px rgba(0,230,160,.04);
+}
+
+.card-top{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+}
+
+.card-icon{
+  width:49px;
+  height:49px;
+  display:grid;
+  place-items:center;
+  color:var(--green);
+  font-size:25px;
+  border:1px solid rgba(0,230,160,.22);
+  border-radius:14px;
+  background:rgba(0,230,160,.07);
+}
+
+.number{
+  color:#779187;
+  font-size:10px;
+  font-weight:800;
+  letter-spacing:1.5px;
+}
+
+.card h4{
+  margin-top:23px;
+  font-size:20px;
+  line-height:1.35;
+}
+
+.card p{
+  min-height:44px;
+  margin-top:9px;
+  color:var(--muted);
+  font-size:12px;
+  line-height:1.8;
+}
+
+.card-bottom{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  margin-top:23px;
+}
+
+.panel-tag{
+  color:#8ba397;
+  font-size:10px;
+  letter-spacing:1px;
+  text-transform:uppercase;
+}
+
+.open{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:12px;
+  min-height:40px;
+  padding:0 14px;
+  border:1px solid rgba(0,230,160,.35);
+  border-radius:10px;
+  color:var(--green);
+  background:rgba(0,230,160,.06);
+  font-size:12px;
+  font-weight:800;
+  transition:.25s;
+}
+
+.open b{
+  font-size:17px;
+}
+
+.open:hover{
+  color:#001a10;
+  background:var(--green);
+  border-color:var(--green);
+}
+
+.placeholder-card{
+  border-style:dashed;
+  border-color:rgba(141,164,154,.24);
+}
+
+.placeholder-card::before{
+  opacity:.2;
+}
+
+.placeholder-card .card-icon{
+  color:#91a69c;
+  border-color:rgba(141,164,154,.2);
+  background:rgba(141,164,154,.05);
+}
+
+.placeholder-card .open{
+  color:#b5c7bd;
+  border-color:rgba(141,164,154,.25);
+  background:rgba(141,164,154,.04);
+}
+
+.placeholder-card .open:hover{
+  color:#001a10;
+  background:var(--green);
+}
+
+.empty-state{
+  display:none;
+  padding:30px 15px;
+  margin-top:15px;
+  text-align:center;
+  color:var(--muted);
+  border:1px dashed var(--border);
+  border-radius:14px;
+}
+
+/* FOOTER */
+
+.footer{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:12px;
+  margin-top:35px;
+  padding-top:19px;
+  border-top:1px solid rgba(0,230,160,.12);
+  color:#6f867b;
+  font-size:11px;
+  line-height:1.7;
+}
+
+.footer strong{
+  color:var(--green);
+  letter-spacing:1px;
+}
+
+/* ANIMATIONS */
+
+@keyframes fadeUp{
+  from{opacity:0;transform:translateY(18px)}
+  to{opacity:1;transform:translateY(0)}
+}
+
+@keyframes fadeDown{
+  from{opacity:0;transform:translateY(-12px)}
+  to{opacity:1;transform:translateY(0)}
+}
+
+@keyframes pulse{
+  0%,100%{opacity:1;transform:scale(1)}
+  50%{opacity:.45;transform:scale(.8)}
+}
+
+/* RESPONSIVE */
+
+@media(max-width:620px){
+  .container{
+    padding:14px 13px 30px;
+  }
+
+  .topbar{
+    padding:12px;
+  }
+
+  .logo{
+    width:39px;
+    height:39px;
+    font-size:22px;
+  }
+
+  .brand-name{
+    font-size:16px;
+  }
+
+  .brand-sub{
+    font-size:8px;
+    letter-spacing:1.3px;
+  }
+
+  .status{
+    padding:8px;
+    font-size:9px;
+    gap:6px;
+  }
+
+  .hero{
+    padding:36px 2px 24px;
+  }
+
+  h1{
+    letter-spacing:-1.3px;
+  }
+
+  .hero-description{
+    font-size:13px;
+  }
+
+  .summary{
+    gap:8px;
+    margin-bottom:30px;
+  }
+
+  .summary-box{
+    padding:12px 10px;
+    border-radius:12px;
+  }
+
+  .summary-label{
+    font-size:8px;
+    letter-spacing:.6px;
+  }
+
+  .summary-value{
+    font-size:23px;
+  }
+
+  .summary-note{
+    font-size:9px;
+    line-height:1.5;
+  }
+
+  .section-title{
+    font-size:19px;
+  }
+
+  .section-subtitle{
+    font-size:11px;
+  }
+
+  .grid{
+    grid-template-columns:1fr;
+    gap:13px;
+  }
+
+  .card{
+    padding:19px;
+  }
+
+  .card h4{
+    margin-top:18px;
+    font-size:19px;
+  }
+
+  .card p{
+    min-height:auto;
+  }
+
+  .card-bottom{
+    margin-top:19px;
+  }
+
+  .footer{
+    font-size:10px;
+  }
+}
+
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{
+    animation-duration:.01ms!important;
+    animation-iteration-count:1!important;
+    scroll-behavior:auto!important;
+    transition-duration:.01ms!important;
+  }
+}
+</style>
+</head>
+
+<body>
+<div class="background-grid"></div>
+
+<main class="container">
+
+  <!-- HEADER -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">R</div>
+      <div>
+        <div class="brand-name">RIDE<span>FIX</span></div>
+        <div class="brand-sub">ADMIN CONTROL SYSTEM</div>
+      </div>
+    </div>
+
+    <div class="status">
+      <span class="status-dot"></span>
+      CONTROL HUB
+    </div>
+  </header>
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="eyebrow">
+      <span class="eyebrow-line"></span>
+      ADMINISTRATION
+    </div>
+
+    <h1>
+      One Hub.<br>
+      <span>Total Control.</span>
+    </h1>
+
+    <p class="hero-description">
+      Welcome to the RideFix administration hub. Access your management
+      panels from one place and organize your operations efficiently.
+    </p>
+  </section>
+
+  <!-- SUMMARY -->
+  <section class="summary">
+    <div class="summary-box">
+      <div class="summary-label">Total Panels</div>
+      <div class="summary-value">05</div>
+      <div class="summary-note">Available shortcuts</div>
+    </div>
+
+    <div class="summary-box">
+      <div class="summary-label">Configured</div>
+      <div class="summary-value">03</div>
+      <div class="summary-note">Existing panel links</div>
+    </div>
+
+    <div class="summary-box">
+      <div class="summary-label">Custom Slots</div>
+      <div class="summary-value">02</div>
+      <div class="summary-note">Ready to customize</div>
+    </div>
+  </section>
+
+  <!-- PANELS -->
+  <section>
+    <div class="section-heading">
+      <div>
+        <div class="section-title">Management Panels</div>
+        <div class="section-subtitle">Choose a panel to continue</div>
+      </div>
+      <div class="panel-count">05 MODULES</div>
+    </div>
+
+    <!-- SEARCH -->
+    <div class="search-wrap">
+      <span class="search-icon">⌕</span>
+      <input
+        type="search"
+        id="search"
+        placeholder="Search panels..."
+        autocomplete="off"
+        aria-label="Search admin panels"
+      >
+    </div>
+
+    <!-- PANEL GRID -->
+    <section class="grid" id="grid">
+
+      <!-- PANEL 01 -->
+      <article class="card" data-search="banner slider homepage images promotion">
+        <div class="card-top">
+          <div class="card-icon">▧</div>
+          <span class="number">PANEL 01</span>
+        </div>
+        <h4>Banner Management</h4>
+        <p>
+          Manage homepage banners, promotional images and sliders.
+        </p>
+        <div class="card-bottom">
+          <span class="panel-tag">Content</span>
+          <a class="open" href="admin.html">
+            Open Panel <b>↗</b>
+          </a>
+        </div>
+      </article>
+
+      <!-- PANEL 02 -->
+      <article class="card" data-search="booking payments transactions customers orders">
+        <div class="card-top">
+          <div class="card-icon">₹</div>
+          <span class="number">PANEL 02</span>
+        </div>
+        <h4>Bookings & Payments</h4>
+        <p>
+          Manage customer bookings, payment records and transactions.
+        </p>
+        <div class="card-bottom">
+          <span class="panel-tag">Operations</span>
+          <a class="open" href="payment-admin.html">
+            Open Panel <b>↗</b>
+          </a>
+        </div>
+      </article>
+
+      <!-- PANEL 03 -->
+      <article class="card" data-search="rider approval verification driver registration">
+        <div class="card-top">
+          <div class="card-icon">✓</div>
+          <span class="number">PANEL 03</span>
+        </div>
+        <h4>Rider Approval</h4>
+        <p>
+          Review new rider registrations and approve eligible riders.
+        </p>
+        <div class="card-bottom">
+          <span class="panel-tag">Verification</span>
+          <a class="open" href="ridefix-admin.html">
+            Open Panel <b>↗</b>
+          </a>
+        </div>
+      </article>
+
+      <!-- PANEL 04: CUSTOM SLOT -->
+      <article class="card placeholder-card" data-search="custom admin panel four future">
+        <div class="card-top">
+          <div class="card-icon">＋</div>
+          <span class="number">PANEL 04</span>
+        </div>
+        <h4>My Admin Panel 04</h4>
+        <p>
+          Replace this title and description when you decide what this
+          panel will manage.
+        </p>
+        <div class="card-bottom">
+          <span class="panel-tag">Custom Slot</span>
+          <a class="open" href="your-panel-04.html">
+            Open Panel <b>↗</b>
+          </a>
+        </div>
+      </article>
+
+      <!-- PANEL 05: CUSTOM SLOT -->
+      <article class="card placeholder-card" data-search="custom admin panel five future">
+        <div class="card-top">
+          <div class="card-icon">◇</div>
+          <span class="number">PANEL 05</span>
+        </div>
+        <h4>My Admin Panel 05</h4>
+        <p>
+          Use this slot for another admin feature you add in the future.
+        </p>
+        <div class="card-bottom">
+          <span class="panel-tag">Custom Slot</span>
+          <a class="open" href="your-panel-05.html">
+            Open Panel <b>↗</b>
+          </a>
+        </div>
+      </article>
+
+    </section>
+
+    <div class="empty-state" id="emptyState">
+      No matching panels found. Try another search.
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="footer">
+    <div>
+      <strong>RIDEFIX</strong><br>
+      Admin Control Hub
+    </div>
+    <div>
+      Independent panel shortcuts · Version 1.0
+    </div>
+  </footer>
+
+</main>
+
+<script>
+(function(){
+  const searchInput = document.getElementById("search");
+  const cards = Array.from(document.querySelectorAll("#grid .card"));
+  const emptyState = document.getElementById("emptyState");
+
+  function filterPanels(){
+    const query = searchInput.value.trim().toLowerCase();
+    let visibleCount = 0;
+
+    cards.forEach(function(card){
+      const text = (
+        card.innerText + " " +
+        (card.getAttribute("data-search") || "")
+      ).toLowerCase();
+
+      const matches = text.includes(query);
+
+      card.style.display = matches ? "" : "none";
+
+      if(matches){
+        visibleCount++;
+      }
+    });
+
+    emptyState.style.display = visibleCount === 0 ? "block" : "none";
+  }
+
+  searchInput.addEventListener("input", filterPanels);
+
+  // Animate cards with a small stagger.
+  cards.forEach(function(card,index){
+    card.style.animationDelay = (0.08 * index) + "s";
+  });
+})();
+</script>
+
+</body>
+</html>
