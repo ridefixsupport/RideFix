@@ -12,17 +12,12 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css"/>
 
 <style>
-    
-    
-    
-    
-    @keyframes pageZoomIn {
+@keyframes pageZoomIn {
   from {
     opacity: 0;
-    transform: scale(0.88);
+    transform: scale(0.94);
     filter: blur(5px);
   }
-
   to {
     opacity: 1;
     transform: scale(1);
@@ -30,40 +25,26 @@
   }
 }
 
-body {
-  animation: pageZoomIn 2s
-    cubic-bezier(0.16, 1, 0.3, 1) both;
-  transform-origin: center center;
-}
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-body{
-    font-family:'Plus Jakarta Sans',sans-serif;
-    background:#000;
-    overflow-x:hidden;
-    -webkit-user-select:none;
-    user-select:none;
+html, body {
+    margin: 0;
+    padding: 0;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    background: #000;
+    overflow-x: hidden;
+    -webkit-user-select: none;
+    user-select: none;
 }
 
-::-webkit-scrollbar{
-    display:none;
+::-webkit-scrollbar {
+    display: none;
 }
 
-#main-content{
-    transition:all 0.5s cubic-bezier(0.2,1,0.2,1);
-    background-color:black;
+#main-content {
+    animation: pageZoomIn 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
+    transform-origin: center top;
+    transition: all 0.5s cubic-bezier(0.2, 1, 0.2, 1);
+    background-color: black;
 }
-
 
 #floating-search-results {
     position: fixed;
@@ -71,27 +52,16 @@ body{
     z-index: 99999;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
+    filter: none !important;
+    transform: translateX(-50%);
+    pointer-events: auto;
 }
 
-
-
-
-
-
-.blur-content{
-    filter:blur(25px) brightness(0.7);
-    transform:scale(0.96);
-    pointer-events:none;
+.blur-content {
+    filter: blur(25px) brightness(0.7);
+    transform: scale(0.96);
+    pointer-events: none;
 }
-
-#floating-search-results{
-    filter:none !important;
-    transform:translateX(-50%);
-    pointer-events:auto;
-}
-
-
-
 
 .ios-header {
     background: linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,0.9) 40%, rgba(0,0,0,0.5) 100%);
@@ -102,30 +72,22 @@ body{
     overflow: hidden;
     box-sizing: border-box;
     padding-bottom: 16px;
-
-    /* Round corners */
     border-radius: 0 0 28px 28px;
 }
 
-
-
-
-
-
-
-.logo-font{
-    font-weight:900;
-    letter-spacing:-0.06em;
+.logo-font {
+    font-weight: 900;
+    letter-spacing: -0.06em;
 }
 
-.search-bg{
-    background:rgba(255,255,255,0.12)!important;
-    color:white;
-    border:0.5px solid rgba(255,255,255,0.2);
+.search-bg {
+    background: rgba(255,255,255,0.12) !important;
+    color: white;
+    border: 0.5px solid rgba(255,255,255,0.2);
 }
 
-.search-bg::placeholder{
-    color:rgba(255,255,255,0.5);
+.search-bg::placeholder {
+    color: rgba(255,255,255,0.5);
 }
 
 .search-container {
@@ -159,44 +121,44 @@ body{
     background: rgba(255,255,255,0.4);
 }
 
-.swiper-pagination-bullet{
-    background:white!important;
-    opacity:0.5;
-    width:5px;
-    height:5px;
-    transition:all .3s cubic-bezier(0.4,0,0.2,1);
+.swiper-pagination-bullet {
+    background: white !important;
+    opacity: 0.5;
+    width: 5px;
+    height: 5px;
+    transition: all .3s cubic-bezier(0.4,0,0.2,1);
 }
 
-.swiper-pagination-bullet-active{
-    opacity:1;
-    width:18px;
-    border-radius:10px;
-    background:#10b981!important;
+.swiper-pagination-bullet-active {
+    opacity: 1;
+    width: 18px;
+    border-radius: 10px;
+    background: #10b981 !important;
 }
 
-.banner-overlay{
-    background:linear-gradient(180deg,rgba(0,0,0,0.1) 0%,rgba(0,0,0,0.7) 100%);
+.banner-overlay {
+    background: linear-gradient(180deg, rgba(0,0,0,0.1) 0%, rgba(0,0,0,0.7) 100%);
 }
 
-.swiper-slide img{
-    width:100%;
-    height:100%;
-    object-fit:cover;
+.swiper-slide img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
 }
 
-.support-btn{
-    background:#000;
-    box-shadow:0 10px 25px rgba(0,0,0,0.2);
+.support-btn {
+    background: #000;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.2);
 }
 
-@keyframes reveal{
-    from{
-        opacity:0;
-        transform:translateY(20px);
+@keyframes reveal {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
     }
-    to{
-        opacity:1;
-        transform:translateY(0);
+    to {
+        opacity: 1;
+        transform: translateY(0);
     }
 }
 
@@ -223,6 +185,20 @@ body{
 }
 .service-box:active {
     transform: scale(0.98);
+}
+
+/* Locked Bottom Navigation Bar */
+.locked-bottom-nav {
+    position: fixed !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    width: 100%;
+    max-width: 450px;
+    margin: 0 auto;
+    z-index: 9999 !important;
+    transform: none !important;
+    padding-bottom: calc(16px + env(safe-area-inset-bottom));
 }
 </style>
 
@@ -359,22 +335,6 @@ onSnapshot(servicesQuery, (snapshot) => {
     renderServices(allServices);
 });
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 /* RIDEFIX OFFERS - FIRESTORE LIVE SYNC */
 const offersHomeList = document.getElementById("offers-home-list");
 
@@ -445,22 +405,6 @@ onSnapshot(
   }
 );
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 window.renderServices = function(services) {
     const grid = document.getElementById("services-grid");
     if(!grid) return;
@@ -478,7 +422,6 @@ window.renderServices = function(services) {
         const image = s.image || "https://images.unsplash.com/photo-1558981806-ec527fa84c39?q=80&w=1200&auto=format&fit=crop";
         const name = s.name || "RideFix Service";
         
-        // वेगवेगळ्या services साठी वेगवेगळ्या लिंक्स
         let linkUrl = '';
         const nameLower = name.toLowerCase();
         let isBreakdown = false;
@@ -494,7 +437,6 @@ window.renderServices = function(services) {
             linkUrl = `service${index + 1}.html`;
         }
 
-        // POPULAR बॅज फक्त breakdown service साठी
         const popularBadge = isBreakdown ? '<div class="popular-badge">🔥 POPULAR</div>' : '';
 
         grid.innerHTML += `
@@ -513,7 +455,6 @@ window.renderServices = function(services) {
     });
 };
 
-// Search Result वर क्लिक केल्यावर service page उघडण्यासाठी फंक्शन
 window.searchResultClick = function(serviceName, serviceImage) {
     const nameLower = serviceName.toLowerCase();
     let linkUrl = '';
@@ -536,7 +477,6 @@ window.searchResultClick = function(serviceName, serviceImage) {
     window.location.href = linkUrl;
 };
 
-// Search Clear Function
 window.clearSearch = function() {
     const searchInput = document.getElementById('search-input');
     searchInput.value = '';
@@ -544,7 +484,6 @@ window.clearSearch = function() {
     searchInput.focus();
 };
 
-// iOS FLOATING LIVE SEARCH FUNCTION - 3 अक्षरांची अट
 window.handleSearch = function(query) {
     const mainContent = document.getElementById("main-content");
     const searchBox = document.getElementById("floating-search-results");
@@ -653,29 +592,17 @@ document.addEventListener("DOMContentLoaded", () => {
     </div>
 
     <!-- Search Results: Independent Layer -->
-<div id="floating-search-results"
-     class="hidden fixed top-[205px] left-1/2 -translate-x-1/2
-            w-[calc(100%-48px)] max-w-[402px]
-            z-[99999] max-h-[calc(100vh-230px)]
-            overflow-y-auto px-1 pb-4">
-</div>
+    <div id="floating-search-results"
+         class="hidden fixed top-[205px] left-1/2 -translate-x-1/2
+                w-[calc(100%-48px)] max-w-[402px]
+                z-[99999] max-h-[calc(100vh-230px)]
+                overflow-y-auto px-1 pb-4">
+    </div>
 
-<!-- Main Content Card -->
-<div id="main-content">
-    
-    
-        
-        
-        
-        
-<div class="relative w-full pt-[190px] bg-black">
-    <div class="swiper mySwiper w-full h-[280px] mt-4">
-        
-        
-        
-        
-        
-        
+    <!-- Main Content Card -->
+    <div id="main-content">
+        <div class="relative w-full pt-[190px] bg-black">
+            <div class="swiper mySwiper w-full h-[280px] mt-4">
                 <div class="swiper-wrapper" id="banner-wrapper"></div>
                 <div class="swiper-pagination !bottom-1"></div>
             </div>
@@ -687,148 +614,126 @@ document.addEventListener("DOMContentLoaded", () => {
                 <span class="text-emerald-600 text-[10px] font-bold uppercase tracking-widest">View All</span>
             </div>
             <div id="services-grid" class="flex flex-col gap-4 min-h-[200px]"></div>
-            
-            
-            
-            
-            
-<!-- RIDEFIX HORIZONTAL OFFERS -->
-<section id="ridefix-offers" class="mt-10">
-  <div class="flex justify-between items-center mb-4">
-    <div>
-      <p class="text-[10px] font-extrabold uppercase tracking-[0.2em] text-emerald-600">
-        Special Deals
-      </p>
-      <h2 class="text-2xl font-black text-black mt-1">Oil Prices</h2>
-    </div>
-    <span class="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
-      RIDEFIX
-    </span>
-  </div>
 
-  <div id="offers-home-list" class="flex flex-col gap-3">
-    <div class="bg-white rounded-2xl p-5 text-center text-sm text-gray-400">
-      Loading offers...
-    </div>
-  </div>
-</section>
+            <!-- RIDEFIX HORIZONTAL OFFERS -->
+            <section id="ridefix-offers" class="mt-10">
+              <div class="flex justify-between items-center mb-4">
+                <div>
+                  <p class="text-[10px] font-extrabold uppercase tracking-[0.2em] text-emerald-600">
+                    Special Deals
+                  </p>
+                  <h2 class="text-2xl font-black text-black mt-1">Oil Prices</h2>
+                </div>
+                <span class="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                  RIDEFIX
+                </span>
+              </div>
 
-<style>
+              <div id="offers-home-list" class="flex flex-col gap-3">
+                <div class="bg-white rounded-2xl p-5 text-center text-sm text-gray-400">
+                  Loading offers...
+                </div>
+              </div>
+            </section>
 
+            <style>
+            .offer-home-card {
+              display: flex;
+              align-items: stretch;
+              gap: 13px;
+              min-height: 145px;
+              padding: 11px;
+              background: linear-gradient(135deg, #fff 0%, #f1f3f2 100%);
+              border: 1.5px solid #10b981;
+              border-radius: 23px;
+              box-shadow:
+                0 6px 18px rgba(0, 0, 0, 0.10),
+                inset 0 0 12px rgba(0, 0, 0, 0.07);
+              overflow: hidden;
+              position: relative;
+            }
 
-.offer-home-card {
-  display: flex;
-  align-items: stretch;
-  gap: 13px;
-  min-height: 145px;
-  padding: 11px;
-  background: linear-gradient(135deg, #fff 0%, #f1f3f2 100%);
-  border: 1.5px solid #10b981;
-  border-radius: 23px;
-  box-shadow:
-    0 6px 18px rgba(0, 0, 0, 0.10),
-    inset 0 0 12px rgba(0, 0, 0, 0.07);
-  overflow: hidden;
-  position: relative;
-}
+            .offer-home-image {
+              width: 118px;
+              min-width: 118px;
+              height: 128px;
+              object-fit: cover;
+              border-radius: 16px;
+              background: #111;
+              border: 1px solid rgba(0, 0, 0, 0.25);
+              box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+            }
 
-.offer-home-image {
-  width: 118px;
-  min-width: 118px;
-  height: 128px;
-  object-fit: cover;
-  border-radius: 16px;
-  background: #111;
-  border: 1px solid rgba(0, 0, 0, 0.25);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
-}
+            .offer-home-info {
+              flex: 1;
+              min-width: 0;
+              display: flex;
+              flex-direction: column;
+              justify-content: center;
+              align-items: flex-start;
+              gap: 7px;
+              padding: 5px;
+              background: linear-gradient(
+                90deg,
+                rgba(0, 0, 0, 0.025),
+                rgba(0, 0, 0, 0.09)
+              );
+              border-radius: 12px;
+            }
 
-.offer-home-info {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: flex-start;
-  gap: 7px;
-  padding: 5px;
-  background: linear-gradient(
-    90deg,
-    rgba(0, 0, 0, 0.025),
-    rgba(0, 0, 0, 0.09)
-  );
-  border-radius: 12px;
-}
+            .offer-home-name {
+              color: #111827;
+              font-size: 14px;
+              line-height: 1.4;
+              font-weight: 800;
+              overflow-wrap: anywhere;
+            }
 
-.offer-home-name {
-  color: #111827;
-  font-size: 14px;
-  line-height: 1.4;
-  font-weight: 800;
-  overflow-wrap: anywhere;
-}
+            .offer-home-price {
+              font-size: 21px;
+              font-weight: 900;
+              color: #047857;
+              text-shadow: 0 1px 1px rgba(0, 0, 0, 0.08);
+            }
 
-.offer-home-price {
-  font-size: 21px;
-  font-weight: 900;
-  color: #047857;
-  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.08);
-}
+            .offer-home-tag {
+              font-size: 9px;
+              font-weight: 800;
+              letter-spacing: 1px;
+              color: #047857;
+              background: #d1fae5;
+              border: 1px solid rgba(5, 150, 105, 0.3);
+              border-radius: 20px;
+              padding: 5px 8px;
+            }
 
-.offer-home-tag {
-  font-size: 9px;
-  font-weight: 800;
-  letter-spacing: 1px;
-  color: #047857;
-  background: #d1fae5;
-  border: 1px solid rgba(5, 150, 105, 0.3);
-  border-radius: 20px;
-  padding: 5px 8px;
-}
+            @media (max-width: 360px) {
+              .offer-home-image {
+                width: 98px;
+                min-width: 98px;
+                height: 116px;
+              }
 
-@media (max-width: 360px) {
-  .offer-home-image {
-    width: 98px;
-    min-width: 98px;
-    height: 116px;
-  }
+              .offer-home-card {
+                gap: 10px;
+                padding: 9px;
+              }
 
-  .offer-home-card {
-    gap: 10px;
-    padding: 9px;
-  }
+              .offer-home-name {
+                font-size: 12px;
+              }
 
-  .offer-home-name {
-    font-size: 12px;
-  }
-
-  .offer-home-price {
-    font-size: 18px;
-  }
-}
-
-
-</style>
-
-            
-            
-            
-            
-            
-            
-            
-            
-            
+              .offer-home-price {
+                font-size: 18px;
+              }
+            }
+            </style>
         </div>
     </div>
+</div>
 
-   
-   
-   
-   
-   
-<!-- Bottom Navigation -->
-<div class="fixed bottom-0 left-0 right-0 max-w-[450px] mx-auto bg-white/80 backdrop-blur-3xl border-t border-slate-100/50 px-5 py-4 flex justify-between items-center z-[1500] rounded-t-[2rem]">
+<!-- Bottom Navigation (Locked Outside Animated Container) -->
+<div class="locked-bottom-nav bg-white/95 backdrop-blur-3xl border-t border-slate-100/50 px-5 pt-4 flex justify-between items-center rounded-t-[2rem]">
 
     <a href="index.html" class="flex flex-col items-center text-emerald-600">
         <i data-lucide="home" class="w-6 h-6"></i>
@@ -861,3 +766,4 @@ document.addEventListener("DOMContentLoaded", () => {
 
 </body>
 </html>
+   
