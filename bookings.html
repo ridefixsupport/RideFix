@@ -57,15 +57,27 @@ html,body{margin:0;min-height:100%;background:#000;color:#fff;font-family:'Plus 
 <div class="app">
 <header class="header">
   <div class="flex items-center justify-between">
-    <a href="index.html" class="flex items-center gap-3 no-underline">
-      <div class="w-10 h-10 rounded-full bg-white/10 border border-white/15 flex items-center justify-center">
-        <i data-lucide="arrow-left" class="w-5 h-5 text-white"></i>
-      </div>
-      <div>
-        <h1 class="text-2xl logo-font text-white leading-none">Ride<span class="text-emerald-500">Fix</span></h1>
-        <p class="text-[9px] text-white/50 font-bold uppercase tracking-widest mt-1">Your Service Orders</p>
-      </div>
-    </a>
+    
+    
+    <button type="button" onclick="goBack()" class="flex items-center gap-3 text-left">
+  <div class="w-10 h-10 rounded-full bg-white/10 border border-white/15 flex items-center justify-center">
+    <i data-lucide="arrow-left" class="w-5 h-5 text-white"></i>
+  </div>
+
+  <div>
+    <h1 class="text-2xl logo-font text-white leading-none">
+      Ride<span class="text-emerald-500">Fix</span>
+    </h1>
+    <p class="text-[9px] text-white/50 font-bold uppercase tracking-widest mt-1">
+      Your Service Orders
+    </p>
+  </div>
+</button>
+    
+    
+    
+    
+    
     <div class="w-10 h-10 rounded-full bg-emerald-500/10 flex items-center justify-center">
       <i data-lucide="calendar-check" class="w-5 h-5 text-emerald-400"></i>
     </div>
@@ -451,6 +463,10 @@ const phone=
   localStorage.getItem("ridefix_phone") ||
   localStorage.getItem("ridefix_user_phone") ||
   localStorage.getItem("customer_phone");
+  
+  if (phone && window.Android && typeof window.Android.savePhone === "function") {
+  window.Android.savePhone(phone);
+}
 
 if(!phone) {
   showError("Please log in to view your bookings.");
@@ -465,6 +481,18 @@ if(!phone) {
   );
 }
 </script>
+
+<script>
+window.goBack = function() {
+    if (window.history.length > 1) {
+        window.history.back();
+    } else {
+        window.location.href = "index.html";
+    }
+};
+</script>
+
+
 </body>
 </html>
 

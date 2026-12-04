@@ -12,6 +12,41 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css"/>
 
 <style>
+    
+    
+    
+    
+    @keyframes pageZoomIn {
+  from {
+    opacity: 0;
+    transform: scale(0.88);
+    filter: blur(5px);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+    filter: blur(0);
+  }
+}
+
+body {
+  animation: pageZoomIn 2s
+    cubic-bezier(0.16, 1, 0.3, 1) both;
+  transform-origin: center center;
+}
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
 body{
     font-family:'Plus Jakarta Sans',sans-serif;
     background:#000;
@@ -324,6 +359,108 @@ onSnapshot(servicesQuery, (snapshot) => {
     renderServices(allServices);
 });
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+/* RIDEFIX OFFERS - FIRESTORE LIVE SYNC */
+const offersHomeList = document.getElementById("offers-home-list");
+
+onSnapshot(
+  collection(db, "offers"),
+  (snapshot) => {
+    if (!offersHomeList) return;
+
+    offersHomeList.replaceChildren();
+
+    if (snapshot.empty) {
+      offersHomeList.innerHTML = `
+        <div style="background:white;padding:22px;border-radius:18px;text-align:center;color:#6b7280;font-size:13px">
+          No offers available right now.
+        </div>`;
+      return;
+    }
+
+    const offers = snapshot.docs.map(item => ({
+      id: item.id,
+      ...item.data()
+    }));
+
+    offers.forEach((offer) => {
+      const card = document.createElement("div");
+      card.className = "offer-home-card";
+
+      const image = document.createElement("img");
+      image.className = "offer-home-image";
+      image.src = offer.image || "";
+      image.alt = offer.name || "RideFix Offer";
+      image.loading = "lazy";
+
+      image.onerror = () => {
+        image.alt = "Offer image unavailable";
+      };
+
+      const info = document.createElement("div");
+      info.className = "offer-home-info";
+
+      const tag = document.createElement("span");
+      tag.className = "offer-home-tag";
+      tag.textContent = "SPECIAL OFFER";
+
+      const name = document.createElement("div");
+      name.className = "offer-home-name";
+      name.textContent = offer.name || "RideFix Offer";
+
+      const price = document.createElement("div");
+      price.className = "offer-home-price";
+      price.textContent =
+        "₹" + Number(offer.price || 0).toLocaleString("en-IN");
+
+      info.append(tag, name, price);
+      card.append(image, info);
+      offersHomeList.appendChild(card);
+    });
+  },
+  (error) => {
+    console.error("Offers Firestore error:", error);
+
+    if (offersHomeList) {
+      offersHomeList.innerHTML = `
+        <div style="background:#fff1f2;padding:18px;border-radius:18px;color:#be123c;font-size:13px">
+          Offers load nahi zale. Firestore rules ani console error check kara.
+        </div>`;
+    }
+  }
+);
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 window.renderServices = function(services) {
     const grid = document.getElementById("services-grid");
     if(!grid) return;
@@ -458,6 +595,15 @@ window.handleSearch = function(query) {
 };
 
 document.addEventListener("DOMContentLoaded", () => {
+    const phone =
+        localStorage.getItem("ridefix_phone") ||
+        localStorage.getItem("ridefix_user_phone") ||
+        localStorage.getItem("customer_phone");
+
+    if (phone && window.Android && typeof window.Android.savePhone === "function") {
+        window.Android.savePhone(phone);
+    }
+    
     window.updateLocation();
     setTimeout(() => { lucide.createIcons(); }, 500);
 });
@@ -541,45 +687,177 @@ document.addEventListener("DOMContentLoaded", () => {
                 <span class="text-emerald-600 text-[10px] font-bold uppercase tracking-widest">View All</span>
             </div>
             <div id="services-grid" class="flex flex-col gap-4 min-h-[200px]"></div>
+            
+            
+            
+            
+            
+<!-- RIDEFIX HORIZONTAL OFFERS -->
+<section id="ridefix-offers" class="mt-10">
+  <div class="flex justify-between items-center mb-4">
+    <div>
+      <p class="text-[10px] font-extrabold uppercase tracking-[0.2em] text-emerald-600">
+        Special Deals
+      </p>
+      <h2 class="text-2xl font-black text-black mt-1">Oil Prices</h2>
+    </div>
+    <span class="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+      RIDEFIX
+    </span>
+  </div>
+
+  <div id="offers-home-list" class="flex flex-col gap-3">
+    <div class="bg-white rounded-2xl p-5 text-center text-sm text-gray-400">
+      Loading offers...
+    </div>
+  </div>
+</section>
+
+<style>
+
+
+.offer-home-card {
+  display: flex;
+  align-items: stretch;
+  gap: 13px;
+  min-height: 145px;
+  padding: 11px;
+  background: linear-gradient(135deg, #fff 0%, #f1f3f2 100%);
+  border: 1.5px solid #10b981;
+  border-radius: 23px;
+  box-shadow:
+    0 6px 18px rgba(0, 0, 0, 0.10),
+    inset 0 0 12px rgba(0, 0, 0, 0.07);
+  overflow: hidden;
+  position: relative;
+}
+
+.offer-home-image {
+  width: 118px;
+  min-width: 118px;
+  height: 128px;
+  object-fit: cover;
+  border-radius: 16px;
+  background: #111;
+  border: 1px solid rgba(0, 0, 0, 0.25);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+}
+
+.offer-home-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 5px;
+  background: linear-gradient(
+    90deg,
+    rgba(0, 0, 0, 0.025),
+    rgba(0, 0, 0, 0.09)
+  );
+  border-radius: 12px;
+}
+
+.offer-home-name {
+  color: #111827;
+  font-size: 14px;
+  line-height: 1.4;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.offer-home-price {
+  font-size: 21px;
+  font-weight: 900;
+  color: #047857;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.08);
+}
+
+.offer-home-tag {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: #047857;
+  background: #d1fae5;
+  border: 1px solid rgba(5, 150, 105, 0.3);
+  border-radius: 20px;
+  padding: 5px 8px;
+}
+
+@media (max-width: 360px) {
+  .offer-home-image {
+    width: 98px;
+    min-width: 98px;
+    height: 116px;
+  }
+
+  .offer-home-card {
+    gap: 10px;
+    padding: 9px;
+  }
+
+  .offer-home-name {
+    font-size: 12px;
+  }
+
+  .offer-home-price {
+    font-size: 18px;
+  }
+}
+
+
+</style>
+
+            
+            
+            
+            
+            
+            
+            
+            
+            
         </div>
     </div>
 
-    <!-- Bottom Navigation -->
-    <div class="fixed bottom-0 left-0 right-0 max-w-[450px] mx-auto bg-white/70 backdrop-blur-3xl border-t border-slate-100/50 px-8 py-6 flex justify-between items-center z-[1500] rounded-t-[2.8rem]">
-        <div class="flex flex-col items-center text-black">
-            <i data-lucide="home" class="w-6 h-6 stroke-[2.5px]"></i>
-            <span class="text-[10px] font-black mt-1 uppercase">Home</span>
+   
+   
+   
+   
+   
+<!-- Bottom Navigation -->
+<div class="fixed bottom-0 left-0 right-0 max-w-[450px] mx-auto bg-white/80 backdrop-blur-3xl border-t border-slate-100/50 px-5 py-4 flex justify-between items-center z-[1500] rounded-t-[2rem]">
+
+    <a href="index.html" class="flex flex-col items-center text-emerald-600">
+        <i data-lucide="home" class="w-6 h-6"></i>
+        <span class="text-[10px] font-bold mt-1 uppercase">Home</span>
+    </a>
+
+    <a href="bookings.html" class="flex flex-col items-center text-slate-400">
+        <i data-lucide="calendar" class="w-6 h-6"></i>
+        <span class="text-[10px] font-bold mt-1 uppercase">Bookings</span>
+    </a>
+
+    <a href="support.html" class="flex flex-col items-center text-slate-400">
+        <div class="support-btn w-11 h-11 rounded-2xl flex items-center justify-center -mt-10 mb-1 border-4 border-[#f2f2f7]">
+            <i data-lucide="headset" class="w-5 h-5 text-white"></i>
         </div>
-       
-       
-       <a href="bookings.html" class="flex flex-col items-center text-slate-400">
-  <i data-lucide="calendar" class="w-6 h-6"></i>
-  <span class="text-[10px] font-bold mt-1 uppercase">Bookings</span>
-</a>
-       
-       
-       
-       
-       
-       
+        <span class="text-[10px] font-bold uppercase">Support</span>
+    </a>
 
-        <a href="support.html" class="flex flex-col items-center cursor-pointer">
-            <div class="support-btn w-12 h-12 rounded-2xl flex items-center justify-center -mt-14 mb-1 border-4 border-[#f2f2f7] shadow-lg active:scale-90 transition duration-300">
-                <i data-lucide="headset" class="w-6 h-6 text-white stroke-[2.5px]"></i>
-            </div>
-            <span class="text-[10px] font-bold uppercase text-slate-400">Support</span>
-        </a>
+    <a href="history.html" class="flex flex-col items-center text-slate-400">
+        <i data-lucide="history" class="w-6 h-6"></i>
+        <span class="text-[10px] font-bold mt-1 uppercase">History</span>
+    </a>
 
-        <div class="flex flex-col items-center text-slate-400">
-            <i data-lucide="history" class="w-6 h-6"></i>
-            <span class="text-[10px] font-bold mt-1 uppercase">History</span>
-        </div>
+    <a href="profile.html" class="flex flex-col items-center text-slate-400">
+        <i data-lucide="user" class="w-6 h-6"></i>
+        <span class="text-[10px] font-bold mt-1 uppercase">Profile</span>
+    </a>
 
-        <a href="profile.html" class="flex flex-col items-center text-slate-400 cursor-pointer active:scale-95 transition">
-            <i data-lucide="user" class="w-6 h-6"></i>
-            <span class="text-[10px] font-bold mt-1 uppercase">Profile</span>
-        </a>
-    </div>
 </div>
+
 </body>
 </html>
