@@ -27,7 +27,7 @@ body{display:grid;place-items:center;background:radial-gradient(ellipse at 50% 5
 .status{margin-top:31px;display:flex;align-items:center;justify-content:center;gap:9px;color:#61766d;font-size:8px;letter-spacing:2.2px}
 .dot{width:5px;height:5px;border-radius:50%;background:var(--green);box-shadow:0 0 9px var(--green);animation:pulse 1s ease-in-out infinite}
 .progress{position:absolute;bottom:0;left:0;height:2px;width:100%;background:#ffffff08;z-index:5}
-.progress:after{content:"";display:block;width:0;height:100%;background:var(--green);box-shadow:0 0 12px var(--green);animation:load 4s linear forwards}
+.progress:after{content:"";display:block;width:0;height:100%;background:var(--green);box-shadow:0 0 12px var(--green);animation:load 3.5s linear forwards}
 @keyframes enter{from{opacity:0;transform:translateY(12px);filter:blur(7px)}to{opacity:1;transform:translateY(0);filter:blur(0)}}
 @keyframes markIn{from{opacity:0;transform:rotate(-20deg) scale(.7)}to{opacity:1;transform:rotate(-8deg) scale(1)}}
 @keyframes rule{to{transform:scaleX(1)}}
@@ -49,62 +49,60 @@ body{display:grid;place-items:center;background:radial-gradient(ellipse at 50% 5
       <path d="M21 11h-5" stroke="#f4f7f6" stroke-width="2.4" stroke-linecap="round"/>
     </svg>
   </div>
-  <div class="brand">RIDE<span>R</span></div>
+  <div class="brand"><span>R</span>IDER</div>
   <div class="tag">YOUR RIDE. YOUR FREEDOM.</div>
   <div class="rule"></div>
   <div class="motto">EVERY JOURNEY STARTS HERE.</div>
-  <div class="status"><span class="dot"></span><span>PREPARING YOUR RIDE</span></div>
+  <div class="status"><span class="dot"></span><span id="statusText">PREPARING YOUR RIDE</span></div>
 </main>
 <div class="progress"></div>
 <script>
 (function(){
-  let played=false;
+  let played = false;
   function sound(){
-    if(played)return;
-    played=true;
+    if(played) return;
+    played = true;
     try{
-      let A=window.AudioContext||window.webkitAudioContext;
-      if(!A)return;
-      let c=new A();
-      if(c.state==='suspended')c.resume();
-      let t=c.currentTime;
+      let A = window.AudioContext || window.webkitAudioContext;
+      if(!A) return;
+      let c = new A();
+      if(c.state === 'suspended') c.resume();
+      let t = c.currentTime;
       [[110,0,.45],[164.8,.13,.5],[220,.27,.55],[329.6,.42,.7]].forEach((a,i)=>{
-        let o=c.createOscillator(),g=c.createGain();
-        o.type=i===0?'sine':'triangle';
-        o.frequency.setValueAtTime(a[0],t+a[1]);
-        g.gain.setValueAtTime(.0001,t+a[1]);
-        g.gain.exponentialRampToValueAtTime(i===3?.03:.018,t+a[1]+.04);
-        g.gain.exponentialRampToValueAtTime(.0001,t+a[1]+a[2]);
-        o.connect(g);g.connect(c.destination);
-        o.start(t+a[1]);o.stop(t+a[1]+a[2]+.03);
+        let o = c.createOscillator(), g = c.createGain();
+        o.type = i===0 ? 'sine' : 'triangle';
+        o.frequency.setValueAtTime(a[0], t+a[1]);
+        g.gain.setValueAtTime(.0001, t+a[1]);
+        g.gain.exponentialRampToValueAtTime(i===3 ? .03 : .018, t+a[1]+.04);
+        g.gain.exponentialRampToValueAtTime(.0001, t+a[1]+a[2]);
+        o.connect(g); g.connect(c.destination);
+        o.start(t+a[1]); o.stop(t+a[1]+a[2]+.03);
       });
     }catch(e){}
   }
-  document.addEventListener('pointerdown',sound,{once:true});
-  setTimeout(sound,100);
-  setTimeout(()=>{window.location.href='index.html';},4000);
+  document.addEventListener('pointerdown', sound, {once:true});
+  setTimeout(sound, 100);
+
+  // Splash chaltana login status check karane
+  const rawPhone = localStorage.getItem('ridefix_rider_phone') || '';
+  const cleanPhone = rawPhone.replace(/\D/g, '').replace(/^91(?=\d{10}$)/, '');
+  const isLoggedIn = localStorage.getItem('ridefix_rider_logged_in') === 'true' && /^\d{10}$/.test(cleanPhone);
+
+  if (isLoggedIn && window.Android && typeof window.Android.savePhone === 'function') {
+    window.Android.savePhone(cleanPhone);
+  }
+
+  setTimeout(() => {
+    const statusEl = document.getElementById('statusText');
+    if (statusEl) {
+      statusEl.textContent = isLoggedIn ? 'OPENING DASHBOARD...' : 'REDIRECTING TO LOGIN...';
+    }
+  }, 2200);
+
+  setTimeout(() => {
+    window.location.replace(isLoggedIn ? 'rider-dashboard.html' : 'rider-login.html');
+  }, 3500);
 })();
-
-
-
-
-
-
- // 🔥 Login Check - Animation दरम्यानच 🔥
-        setTimeout(() => {
-            const userPhone = localStorage.getItem('ridefix_phone');
-            if(userPhone && userPhone.length > 0) {
-                window.location.href = 'rider-dashboard.html';
-            } else {
-                window.location.href = 'rider-login.html';
-            }
-        }, 3000); // 2.5 सेकंद animation साठी
-        
-
-
-
-
-
 </script>
 </body>
 </html>
