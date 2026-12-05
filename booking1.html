@@ -11,6 +11,7 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 
 <style>
@@ -460,7 +461,7 @@ select option{background:#111315;color:white}
       <span>Awaiting payment confirmation...</span>
     </div>
 
-    <!-- Bottom UPI Apps Dock -->
+    <!-- Bottom UPI Apps Dock (Opens Native Android "Open with" Chooser Directly) -->
     <div class="rf-bottom-dock">
       <div class="flex items-center justify-between">
         <span class="text-[11px] font-extrabold text-white/50 uppercase tracking-wider">
@@ -489,7 +490,7 @@ select option{background:#111315;color:white}
         </a>
       </div>
 
-      <!-- Opens All UPI Apps -->
+      <!-- Opens Native Android UPI App Chooser ("Open with") -->
       <a id="pay-upi-apps-btn" href="#" class="all-upi-btn">
         <i data-lucide="smartphone" width="16"></i>
         <span>Other UPI Apps (BHIM / Cred / Amazon)</span>
@@ -559,6 +560,7 @@ let pollTimer = null;
 let countdownTimer = null;
 let currentQrId = null;
 let bookingSaved = false;
+let decodedUpiUri = "";
 
 try {
   selectedService = JSON.parse(localStorage.getItem("selected_service") || "{}");
@@ -891,8 +893,53 @@ async function confirmAndSaveBooking(paymentId, methodLabel) {
   }
 }
 
-/* OPEN RAZORPAY WITH SPECIFIC UPI APP OR ALL APPS LIST */
-function openRazorpayUpiCheckout(selectedApp) {
+/* DECODE UPI LINK FROM RAZORPAY QR IMAGE SO NATIVE ANDROID CHOOSER OPENS DIRECTLY */
+function extractUpiFromImageUrl(imageUrl) {
+  return new Promise(resolve => {
+    if (typeof jsQR === "undefined") {
+      resolve("");
+      return;
+    }
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      try {
+        const canvas = document.createElement("canvas");
+        canvas.width = img.naturalWidth || img.width;
+        canvas.height = img.naturalHeight || img.height;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0);
+        const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const code = jsQR(imageData.data, imageData.width, imageData.height);
+        resolve(code && code.data ? code.data : "");
+      } catch (e) {
+        resolve("");
+      }
+    };
+    img.onerror = () => resolve("");
+    img.src = imageUrl;
+  });
+}
+
+function bindNativeUpiChooser(upiUri) {
+  if (!upiUri || !upiUri.startsWith("upi://")) return false;
+  decodedUpiUri = upiUri;
+
+  // Setting direct upi://pay?... href triggers Android native "Open with" app chooser
+  $("btn-phonepe").href = upiUri;
+  $("btn-gpay").href = upiUri;
+  $("btn-paytm").href = upiUri;
+  payUpiAppsBtn.href = upiUri;
+
+  $("btn-phonepe").onclick = null;
+  $("btn-gpay").onclick = null;
+  $("btn-paytm").onclick = null;
+  payUpiAppsBtn.onclick = null;
+  return true;
+}
+
+/* FALLBACK RAZORPAY CHOOSER IF CORS BLOCKS QR DECODING */
+function openRazorpayNativeChooserFallback() {
   if (typeof Razorpay === "undefined") {
     alert("Payment SDK loading, please wait a second.");
     return;
@@ -902,51 +949,28 @@ function openRazorpayUpiCheckout(selectedApp) {
   const customerName = $("customer-name").value.trim();
   const serviceName = selectedService.name || "Doorstep Service";
 
-  const appPackages = {
-    phonepe: "com.phonepe.app",
-    gpay: "com.google.android.apps.nbu.paisa.user",
-    paytm: "net.one97.paytm"
-  };
-
-  const prefillObj = {
-    name: customerName,
-    contact: "+91" + userPhone,
-    method: "upi"
-  };
-
-  if (selectedApp && appPackages[selectedApp]) {
-    prefillObj.upi_app_package_name = appPackages[selectedApp];
-  }
-
-  const options = {
+  const rzp = new Razorpay({
     key: RAZORPAY_KEY_ID,
     amount: BOOKING_FEE_INR * 100,
     currency: "INR",
     name: "RideFix",
     description: serviceName + " Booking Fee",
-    prefill: prefillObj,
+    prefill: {
+      name: customerName,
+      contact: "+91" + userPhone,
+      method: "upi"
+    },
     theme: { color: "#10b981" },
     handler: function (resp) {
+    
+
+
+
+
       confirmAndSaveBooking(resp.razorpay_payment_id, "razorpay_upi");
     }
-  };
+  });
 
-  if (!selectedApp) {
-    options.config = {
-      display: {
-        blocks: {
-          all_upi: {
-            name: "Choose UPI App",
-            instruments: [{ method: "upi", flows: ["intent"] }]
-          }
-        },
-        sequence: ["block.all_upi"],
-        preferences: { show_default_blocks: false }
-      }
-    };
-  }
-
-  const rzp = new Razorpay(options);
   rzp.open();
 }
 
@@ -983,6 +1007,7 @@ form.addEventListener("submit", async event => {
   button.textContent = "Generating ₹49 QR...";
   message.textContent = "";
   bookingSaved = false;
+  decodedUpiUri = "";
 
   try {
     const res = await fetch(WORKER_URL + "/create-qr", {
@@ -1006,39 +1031,39 @@ form.addEventListener("submit", async event => {
     qrImageBox.innerHTML = "";
     qrImageBox.classList.remove("rf-qr-generated");
 
-    const upiUri = data.image_content || "";
+    const directUpi = data.image_content || "";
 
-    if (upiUri && typeof QRCode !== "undefined") {
+    if (directUpi && typeof QRCode !== "undefined") {
       qrImageBox.classList.add("rf-qr-generated");
       new QRCode(qrImageBox, {
-        text: upiUri,
+        text: directUpi,
         width: 185,
         height: 185,
         colorDark: "#080a0c",
         colorLight: "#ffffff",
         correctLevel: QRCode.CorrectLevel.M
       });
-
-      const queryPart = upiUri.includes("?") ? upiUri.split("?")[1] : "";
-      $("btn-phonepe").href = queryPart ? `phonepe://pay?${queryPart}` : upiUri;
-      $("btn-gpay").href = queryPart ? `tez://upi/pay?${queryPart}` : upiUri;
-      $("btn-paytm").href = queryPart ? `paytmmp://pay?${queryPart}` : upiUri;
-      payUpiAppsBtn.href = upiUri;
-      $("btn-phonepe").onclick = null;
-      $("btn-gpay").onclick = null;
-      $("btn-paytm").onclick = null;
-      payUpiAppsBtn.onclick = null;
+      bindNativeUpiChooser(directUpi);
     } else if (data.image_url) {
       qrImageBox.innerHTML = `<img src="${data.image_url}" class="rf-full-banner" alt="Razorpay UPI QR">`;
 
+      // Bind fallback first, then upgrade to direct upi://pay link once QR decodes
+      const fallbackClick = e => {
+        e.preventDefault();
+        openRazorpayNativeChooserFallback();
+      };
       $("btn-phonepe").href = "#";
       $("btn-gpay").href = "#";
       $("btn-paytm").href = "#";
       payUpiAppsBtn.href = "#";
-      $("btn-phonepe").onclick = e => { e.preventDefault(); openRazorpayUpiCheckout("phonepe"); };
-      $("btn-gpay").onclick = e => { e.preventDefault(); openRazorpayUpiCheckout("gpay"); };
-      $("btn-paytm").onclick = e => { e.preventDefault(); openRazorpayUpiCheckout("paytm"); };
-      payUpiAppsBtn.onclick = e => { e.preventDefault(); openRazorpayUpiCheckout(null); };
+      $("btn-phonepe").onclick = fallbackClick;
+      $("btn-gpay").onclick = fallbackClick;
+      $("btn-paytm").onclick = fallbackClick;
+      payUpiAppsBtn.onclick = fallbackClick;
+
+      extractUpiFromImageUrl(data.image_url).then(upiStr => {
+        if (upiStr) bindNativeUpiChooser(upiStr);
+      });
     }
 
     qrLiveStatus.style.background = "rgba(16,185,129,0.08)";
