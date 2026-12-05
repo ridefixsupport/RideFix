@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -97,9 +96,7 @@ button {
 }
 
 .angled-header {
-  
-clip-path: polygon(0 0, 100% 0, 100% 85%, 0% 100%);
-
+  clip-path: polygon(0 0, 100% 0, 100% 85%, 0% 100%);
   background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
   flex-shrink: 0;
 }
@@ -183,6 +180,11 @@ clip-path: polygon(0 0, 100% 0, 100% 85%, 0% 100%);
   border: 1px solid rgba(251,191,36,0.2);
 }
 </style>
+<script>
+  if (localStorage.getItem("ridefix_rider_logged_in") === "true" && localStorage.getItem("ridefix_rider_phone")) {
+    window.location.replace("rider-form.html");
+  }
+</script>
 </head>
 
 <body>
@@ -194,24 +196,13 @@ clip-path: polygon(0 0, 100% 0, 100% 85%, 0% 100%);
     <img
       id="header-photo"
       src="gvt.png"
-      
-class="w-full h-full object-cover object-[center_100%]"
-
+      class="w-full h-full object-cover object-[center_100%]"
       alt="RideFix Rider"
       onerror="this.style.display='none';"
     />
-    
-
-
-
-<div class="absolute inset-0 pointer-events-none"
-     style="background: linear-gradient(to bottom, transparent 40%, rgba(8,9,10,0.15) 55%, rgba(8,9,10,0.65) 75%, #08090a 100%);">
-</div>
-
-
-
-
-
+    <div class="absolute inset-0 pointer-events-none"
+         style="background: linear-gradient(to bottom, transparent 40%, rgba(8,9,10,0.15) 55%, rgba(8,9,10,0.65) 75%, #08090a 100%);">
+    </div>
   </div>
 
   <!-- LOGIN FORM -->
@@ -321,10 +312,7 @@ class="w-full h-full object-cover object-[center_100%]"
 </div>
 
 <script>
-// IMPORTANT:
-// Add your 2Factor API key locally.
-// Do not publish a real OTP API key in public source code.
-const apiKey2Factor = "2d536eb3-38e2-11f1-9800-0200cd936042";
+const apiKey2Factor = "660c8f37-6495-11f1-8f15-0200cd936042";
 
 let sessionID = "";
 let isOtpSent = false;
@@ -370,18 +358,18 @@ async function sendOTPLogic() {
     return;
   }
 
-if (!apiKey2Factor || !apiKey2Factor.trim()) {
-  showStatus("Please configure your 2Factor API key in the code.", "error");
-  return;
-}
+  if (!apiKey2Factor || !apiKey2Factor.trim()) {
+    showStatus("Please configure your 2Factor API key in the code.", "error");
+    return;
+  }
 
   currentPhone = phone;
   setBusy(true);
-  showStatus("Requesting OTP...", "loading");
+  showStatus("Requesting OTP via SMS...", "loading");
 
   try {
     const response = await fetch(
-      `https://2factor.in/API/V1/${apiKey2Factor}/SMS/+91${phone}/AUTOGEN/OTPSMS`
+      `https://2factor.in/API/V1/${apiKey2Factor}/SMS/${phone}/AUTOGEN/OTP1`
     );
 
     const data = await response.json();
@@ -396,10 +384,10 @@ if (!apiKey2Factor || !apiKey2Factor.trim()) {
       document.getElementById("main-auth-btn").textContent = "VERIFY & LOGIN";
       document.getElementById("login-otp").focus();
 
-      showStatus("OTP sent successfully. Please check your messages.", "success");
+      showStatus("OTP sent via SMS! Please check your messages.", "success");
       lucide.createIcons();
     } else {
-      showStatus("Failed to send OTP. Please try again.", "error");
+      showStatus("Failed to send OTP: " + (data.Details || "Please try again."), "error");
     }
   } catch (error) {
     console.error(error);
@@ -427,15 +415,15 @@ async function verifyOTPLogic() {
 
     const data = await response.json();
 
-    if (data.Status === "Success") {
+    if (data.Status === "Success" && data.Details === "OTP Matched") {
       showStatus("OTP verified successfully! Opening rider form...", "success");
 
-localStorage.setItem("ridefix_rider_phone", currentPhone);
-localStorage.setItem("ridefix_rider_logged_in", "true");
+      localStorage.setItem("ridefix_rider_phone", currentPhone);
+      localStorage.setItem("ridefix_rider_logged_in", "true");
 
-setTimeout(() => {
-  window.location.href = "rider-form.html";
-}, 1000);
+      setTimeout(() => {
+        window.location.replace("rider-form.html");
+      }, 1000);
     } else {
       showStatus("Invalid OTP. Please check and try again.", "error");
       document.getElementById("login-otp").focus();
@@ -449,10 +437,6 @@ setTimeout(() => {
 }
 
 // ===== RIDER ACCOUNT CHECK =====
-// Firestore document path: riders/{10-digit-phone}
-// Example document ID: 9876543210
-// Required field: status = "approved"
-
 async function checkFirebaseRider(phone) {
   try {
     const db = window.riderDB;
@@ -490,15 +474,13 @@ async function checkFirebaseRider(phone) {
       return;
     }
 
-    // Save rider-specific session keys.
-    // These are separate from the User Side session.
     localStorage.setItem("ridefix_rider_phone", phone);
     localStorage.setItem("ridefix_rider_logged_in", "true");
 
     showStatus("Welcome to RideFix Rider! Opening your dashboard...", "success");
 
     setTimeout(() => {
-      window.location.href = "rider-dashboard.html";
+      window.location.replace("rider-dashboard.html");
     }, 1000);
 
   } catch (error) {
@@ -511,7 +493,6 @@ async function checkFirebaseRider(phone) {
 }
 
 // ===== EDIT NUMBER =====
-
 function editNumber() {
   isOtpSent = false;
   sessionID = "";
@@ -528,16 +509,15 @@ function editNumber() {
 }
 
 // ===== RESEND OTP =====
-
 async function resendOTP() {
   if (requestInProgress || !currentPhone) return;
 
   const btn = document.getElementById("resend-btn");
 
   if (!apiKey2Factor || !apiKey2Factor.trim()) {
-  showStatus("Please configure your 2Factor API key.", "error");
-  return;
-}
+    showStatus("Please configure your 2Factor API key.", "error");
+    return;
+  }
 
   setBusy(true);
   btn.disabled = true;
@@ -545,14 +525,14 @@ async function resendOTP() {
 
   try {
     const response = await fetch(
-      `https://2factor.in/API/V1/${apiKey2Factor}/SMS/+91${currentPhone}/AUTOGEN/OTPSMS`
+      `https://2factor.in/API/V1/${apiKey2Factor}/SMS/${currentPhone}/AUTOGEN/OTP1`
     );
 
     const data = await response.json();
 
     if (data.Status === "Success") {
       sessionID = data.Details;
-      showStatus("A new OTP has been sent.", "success");
+      showStatus("A new OTP has been sent via SMS.", "success");
     } else {
       showStatus("Unable to resend OTP. Please try again.", "error");
     }
