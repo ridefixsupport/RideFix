@@ -185,6 +185,11 @@ select.glass-input {
 }
 .step-dot.done { background: #10b981; }
 </style>
+<script>
+  if (localStorage.getItem('ridefix_phone')) {
+    window.location.replace("index.html");
+  }
+</script>
 </head>
 
 <body>
@@ -540,7 +545,7 @@ async function checkFirebaseUser(phone) {
     localStorage.setItem('ridefix_phone', phone);
     if (docSnap.exists()) {
       showStatus('status-message','✓ Welcome back! Redirecting...','success');
-      setTimeout(() => { window.location.href = "index.html"; }, 1200);
+      setTimeout(() => { window.location.replace("index.html"); }, 1200);
     } else {
       showStatus('status-message','✓ New account! Setting up profile...','success');
       setTimeout(() => { showScreen('screen-profile'); }, 800);
@@ -739,7 +744,7 @@ async function completeProfile() {
 
     await window._setDoc(window._doc(window._db, "users", currentPhone), userData);
     showStatus('profile-status','✓ Profile saved! Welcome to RideFix! 🎉','success');
-    setTimeout(() => { window.location.href = "index.html"; }, 1500);
+    setTimeout(() => { window.location.replace("index.html"); }, 1500);
 
   } catch(err) {
     showStatus('profile-status','✕ Failed to save. Try again.','error');
