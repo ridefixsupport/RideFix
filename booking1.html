@@ -10,7 +10,8 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 
 <style>
 *{box-sizing:border-box}
@@ -65,6 +66,160 @@ select option{background:#111315;color:white}
   font-size:12px;font-weight:800
 }
 #location-status{line-height:1.6}
+
+/* RIDEFIX DARK-NEON FULLSCREEN ZERO-SCROLL CHECKOUT */
+#qr-modal{
+  position:fixed;inset:0;z-index:9999;
+  background:#07090b;
+  display:none;flex-direction:column;
+  width:100vw;height:100dvh;overflow:hidden
+}
+#qr-modal.active{display:flex}
+
+.rf-checkout-shell{
+  width:100%;max-width:460px;height:100dvh;
+  margin:0 auto;
+  background:radial-gradient(circle at top right,rgba(16,185,129,.16),transparent 48%),#080a0c;
+  color:#ffffff;
+  display:flex;flex-direction:column;
+  justify-content:space-between;
+  overflow:hidden
+}
+
+.rf-top-bar{
+  padding:14px 16px;
+  background:rgba(255,255,255,.03);
+  border-bottom:1px solid rgba(255,255,255,.08);
+  display:flex;align-items:center;justify-content:space-between;
+  flex-shrink:0
+}
+
+.rf-brand-wordmark{
+  font-size:23px;
+  font-weight:900;
+  letter-spacing:-0.03em;
+  line-height:1;
+  display:inline-flex;
+  align-items:center
+}
+.rf-brand-wordmark .ride{color:#ffffff}
+.rf-brand-wordmark .fix{color:#10b981}
+
+.rf-brand-tagline{
+  font-size:8.5px;
+  font-weight:800;
+  letter-spacing:0.24em;
+  color:rgba(255,255,255,.68);
+  text-transform:uppercase;
+  margin-top:4px
+}
+
+.rf-timer{
+  background:rgba(16,185,129,.12);
+  border:1px solid rgba(16,185,129,.35);
+  color:#34d399;
+  padding:5px 11px;border-radius:999px;
+  font-size:12px;font-weight:800;
+  font-variant-numeric:tabular-nums;
+  display:inline-flex;align-items:center;gap:5px
+}
+
+.rf-center-stage{
+  flex:1;min-height:0;
+  padding:8px 16px 4px;
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center
+}
+
+.rf-amount-pill{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:5px 14px;border-radius:999px;
+  background:rgba(255,255,255,.04);
+  border:1px solid rgba(255,255,255,.09);
+  margin-bottom:8px
+}
+
+/* White QR Card inside Dark RideFix UI - Zero Side White Space */
+.rf-qr-card{
+  width:auto;
+  max-width:226px;
+  height:100%;
+  max-height:316px;
+  aspect-ratio:2/3;
+  background:#ffffff;
+  border:2px solid rgba(16,185,129,.6);
+  border-radius:20px;
+  padding:0;
+  display:flex;align-items:center;justify-content:center;
+  overflow:hidden;
+  box-shadow:0 0 36px rgba(16,185,129,.22),0 18px 40px rgba(0,0,0,.65)
+}
+
+.rf-full-banner{
+  width:100%!important;
+  height:100%!important;
+  object-fit:cover!important;
+  display:block;
+  background:#ffffff
+}
+
+.rf-qr-card canvas,
+.rf-qr-generated img{
+  width:185px!important;height:185px!important;display:block
+}
+
+.rf-status-strip{
+  margin:8px 16px 0;padding:10px 14px;border-radius:14px;
+  background:rgba(16,185,129,.08);
+  border:1px solid rgba(16,185,129,.24);
+  flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;gap:9px;
+  font-size:12px;font-weight:700;color:#a7f3d0
+}
+
+.rf-spinner{
+  width:14px;height:14px;border:2px solid rgba(16,185,129,.25);
+  border-top-color:#10b981;border-radius:50%;
+  animation:spin .8s linear infinite;flex-shrink:0
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.rf-bottom-dock{
+  padding:10px 16px 14px;
+  background:rgba(255,255,255,.025);
+  border-top:1px solid rgba(255,255,255,.07);
+  flex-shrink:0
+}
+
+.upi-grid{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px
+}
+
+.upi-app-btn{
+  background:#111417;
+  border:1px solid rgba(255,255,255,.1);
+  border-radius:14px;
+  padding:9px 6px;
+  display:flex;flex-direction:column;align-items:center;
+  gap:5px;cursor:pointer;transition:all .15s;
+  text-decoration:none;color:#f4f4f5
+}
+.upi-app-btn:active{
+  transform:scale(.96);
+  border-color:#10b981;
+  background:#13241e
+}
+.upi-app-btn span{font-size:11px;font-weight:800}
+
+.all-upi-btn{
+  width:100%;margin-top:9px;padding:12px;border-radius:14px;
+  background:linear-gradient(135deg,#10b981,#059669);
+  color:#03130e;font-size:13px;font-weight:900;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  text-decoration:none;border:0;cursor:pointer;
+  box-shadow:0 6px 20px rgba(16,185,129,.28)
+}
+.all-upi-btn:active{transform:scale(.98)}
 </style>
 </head>
 
@@ -237,13 +392,13 @@ select option{background:#111315;color:white}
     <div class="flex gap-3 items-start">
       <i data-lucide="shield-check" class="green shrink-0 mt-0.5"></i>
       <p class="text-white/60 text-xs leading-relaxed">
-        Pay ₹49 via UPI / QR / Card / NetBanking to confirm your doorstep booking immediately.
+        Scan QR or pay ₹49 via UPI / GPay / PhonePe to confirm your doorstep booking immediately.
       </p>
     </div>
   </div>
 
   <button class="primary-btn" id="confirm-btn" type="submit" disabled>
-    <i data-lucide="lock" width="18"></i>
+    <i data-lucide="qr-code" width="18"></i>
     PAY ₹49 & CONFIRM BOOKING
   </button>
 
@@ -254,6 +409,99 @@ select option{background:#111315;color:white}
   </p>
 </form>
 </main>
+</div>
+
+<!-- RIDEFIX DARK-NEON FULLSCREEN ZERO-SCROLL CHECKOUT -->
+<div id="qr-modal">
+  <div class="rf-checkout-shell">
+
+    <!-- Top Brand Wordmark Header (No RF Square Logo) -->
+    <div class="rf-top-bar">
+      <div>
+        <div class="flex items-center gap-2">
+          <div class="rf-brand-wordmark">
+            <span class="ride">Ride</span><span class="fix">Fix</span>
+          </div>
+          <span class="inline-flex items-center gap-1 bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-[10px] font-extrabold px-1.5 py-0.5 rounded-full">
+            <i data-lucide="badge-check" width="11" height="11"></i>
+            <span>Verified</span>
+          </span>
+        </div>
+        <div class="rf-brand-tagline">PREMIUM VEHICLE CARE</div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <span class="rf-timer">
+          <i data-lucide="clock" width="12" height="12"></i>
+          <span id="qr-timer">05:00</span>
+        </span>
+        <button type="button" id="close-qr-btn" aria-label="Close"
+          class="w-8 h-8 rounded-xl bg-white/[0.07] hover:bg-white/[0.14] border border-white/10 text-white/80 flex items-center justify-center">
+          <i data-lucide="x" width="16" height="16"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Center QR Stage -->
+    <div class="rf-center-stage">
+      <div class="rf-amount-pill">
+        <span class="text-[11px] font-bold text-white/50 uppercase tracking-wider">Payable</span>
+        <span class="text-sm font-black text-emerald-400">₹49.00</span>
+      </div>
+
+      <div class="rf-qr-card" id="qr-image-box">
+        <p class="text-slate-500 text-xs font-bold">Loading QR...</p>
+      </div>
+    </div>
+
+    <!-- Live Payment Confirmation Strip -->
+    <div class="rf-status-strip" id="qr-live-status">
+      <span class="rf-spinner"></span>
+      <span>Awaiting payment confirmation...</span>
+    </div>
+
+    <!-- Bottom UPI Apps Dock -->
+    <div class="rf-bottom-dock">
+      <div class="flex items-center justify-between">
+        <span class="text-[11px] font-extrabold text-white/50 uppercase tracking-wider">
+          Pay directly via UPI App
+        </span>
+        <span class="text-[10px] font-extrabold text-emerald-400">INSTANT</span>
+      </div>
+
+      <div class="upi-grid">
+        <!-- PhonePe -->
+        <a id="btn-phonepe" href="#" class="upi-app-btn">
+          <svg width="26" height="26" viewBox="0 0 48 48"><circle cx="24" cy="24" r="24" fill="#5f259f"/><path fill="#fff" d="M31.6 17.5h-4.9l-4.2-6.1c-.4-.6-1.1-.9-1.8-.9h-2.5c-.5 0-.8.5-.5.9l4.4 6.1h-6.7c-.6 0-1 .4-1 1v2.1c0 .6.4 1 1 1h2.4v7.9c0 3.7 2.2 5.8 5.6 5.8 1.5 0 2.9-.4 3.9-1v3.1c0 .6.4 1 1 1h2.3c.6 0 1-.4 1-1V21.6h1.9c.6 0 1-.4 1-1v-2.1c0-.6-.4-1-1-1zm-4.3 12.1c-.8.7-1.9 1.1-3.1 1.1-1.9 0-3-1.1-3-3.1v-6h6.1v8z"/></svg>
+          <span>PhonePe</span>
+        </a>
+
+        <!-- Google Pay -->
+        <a id="btn-gpay" href="#" class="upi-app-btn">
+          <svg width="26" height="26" viewBox="0 0 48 48"><circle cx="24" cy="24" r="23" fill="#fff"/><path fill="#4285F4" d="M35.5 24.3c0-.8-.1-1.6-.2-2.3H24v4.5h6.5c-.3 1.5-1.1 2.8-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z"/><path fill="#34A853" d="M24 36c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5h-4v3.1C15.3 33.4 19.3 36 24 36z"/><path fill="#FBBC05" d="M17.3 26.3c-.2-.7-.4-1.5-.4-2.3s.2-1.6.4-2.3v-3.1h-4C12.5 20.2 12 22 12 24s.5 3.8 1.3 5.4l4-3.1z"/><path fill="#EA4335" d="M24 16.7c1.8 0 3.3.6 4.6 1.8l3.4-3.4C29.9 13.1 27.2 12 24 12c-4.7 0-8.7 2.6-10.7 6.6l4 3.1c.9-2.9 3.6-5 6.7-5z"/></svg>
+          <span>Google Pay</span>
+        </a>
+
+        <!-- Paytm -->
+        <a id="btn-paytm" href="#" class="upi-app-btn">
+          <svg width="26" height="26" viewBox="0 0 48 48"><rect width="48" height="48" rx="24" fill="#00baf2"/><text x="24" y="28" text-anchor="middle" fill="#fff" font-family="sans-serif" font-weight="900" font-size="11">Paytm</text></svg>
+          <span>Paytm</span>
+        </a>
+      </div>
+
+      <!-- Opens All UPI Apps -->
+      <a id="pay-upi-apps-btn" href="#" class="all-upi-btn">
+        <i data-lucide="smartphone" width="16"></i>
+        <span>Other UPI Apps (BHIM / Cred / Amazon)</span>
+      </a>
+
+      <p class="text-center text-[10px] font-bold text-white/35 mt-2.5 flex items-center justify-center gap-1.5">
+        <i data-lucide="shield-check" width="12" height="12" class="text-emerald-400"></i>
+        <span>RideFix Secure Checkout · Powered by Razorpay</span>
+      </p>
+    </div>
+
+  </div>
 </div>
 
 <audio id="panda-music" src="./music.mp3" loop preload="auto"></audio>
@@ -267,10 +515,11 @@ import {
   getDatabase, ref, push, set
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
-// ========== RAZORPAY CONFIG ==========
+// ========== CONFIG ==========
 const RAZORPAY_KEY_ID = "rzp_live_U8HBwaDel9fDkh";
+const WORKER_URL = "https://ridefix-qr.ridefixsupport.workers.dev";
 const BOOKING_FEE_INR = 49;
-// =====================================
+// ============================
 
 const firebaseConfig = {
   apiKey: "AIzaSyDyAqz5_6-i7xIlPAdMUBhdVCZwV262Prw",
@@ -293,12 +542,23 @@ const phoneInput = $("phone");
 const locationBtn = $("location-btn");
 const locationStatus = $("location-status");
 
+const qrModal = $("qr-modal");
+const qrImageBox = $("qr-image-box");
+const qrLiveStatus = $("qr-live-status");
+const closeQrBtn = $("close-qr-btn");
+const payUpiAppsBtn = $("pay-upi-apps-btn");
+
 let selectedService = {};
 let currentLocation = null;
 let marker = null;
 let accuracyCircle = null;
 let locationRequest = false;
 let addressRequest = 0;
+
+let pollTimer = null;
+let countdownTimer = null;
+let currentQrId = null;
+let bookingSaved = false;
 
 try {
   selectedService = JSON.parse(localStorage.getItem("selected_service") || "{}");
@@ -310,9 +570,32 @@ $("service-title").textContent = selectedService.name || "Doorstep Service";
 
 function resetButton() {
   button.disabled = false;
-  button.innerHTML = '<i data-lucide="lock" width="18"></i> PAY ₹49 & CONFIRM BOOKING';
+  button.innerHTML = '<i data-lucide="qr-code" width="18"></i> PAY ₹49 & CONFIRM BOOKING';
   if (window.lucide) lucide.createIcons();
 }
+
+function stopTimers() {
+  if (pollTimer) {
+    clearInterval(pollTimer);
+    pollTimer = null;
+  }
+  if (countdownTimer) {
+    clearInterval(countdownTimer);
+    countdownTimer = null;
+  }
+}
+
+function closeQrModal() {
+  stopTimers();
+  qrModal.classList.remove("active");
+  resetButton();
+}
+
+closeQrBtn.addEventListener("click", () => {
+  closeQrModal();
+  message.style.color = "#a1a1aa";
+  message.textContent = "Payment cancelled. Tap button again to pay ₹49.";
+});
 
 function updateSubmitState() {
   const savedPhone = localStorage.getItem("ridefix_phone") || "";
@@ -546,8 +829,112 @@ locationBtn.addEventListener("click", () => {
   );
 });
 
-/* DIRECT RAZORPAY PAYMENT + FIREBASE SAVE */
-form.addEventListener("submit", event => {
+/* SAVE CONFIRMED BOOKING TO FIREBASE */
+async function confirmAndSaveBooking(paymentId, methodLabel) {
+  if (bookingSaved) return;
+  bookingSaved = true;
+  stopTimers();
+
+  const userPhone = phoneInput.value.trim();
+  const customerName = $("customer-name").value.trim();
+  const serviceName = selectedService.name || "Doorstep Service";
+
+  qrLiveStatus.style.background = "rgba(16,185,129,0.2)";
+  qrLiveStatus.style.borderColor = "#10b981";
+  qrLiveStatus.innerHTML = '<i data-lucide="circle-check" width="16" height="16" style="color:#34d399"></i><span style="color:#34d399;font-weight:900;">Payment Confirmed! Saving booking...</span>';
+  if (window.lucide) lucide.createIcons();
+
+  const booking = {
+    service: serviceName,
+    serviceType: "doorstep",
+    amount: BOOKING_FEE_INR,
+    currency: "INR",
+    customerName: customerName,
+    userPhone: userPhone,
+    address: $("address").value.trim(),
+    bikeBrand: $("bike-brand").value,
+    bikeModel: $("bike-model").value.trim(),
+    registrationNumber: $("registration").value.trim().toUpperCase(),
+    problem: $("problem").value.trim(),
+
+    latitude: currentLocation?.latitude ?? null,
+    longitude: currentLocation?.longitude ?? null,
+    locationAccuracyMeters: currentLocation?.accuracy ?? null,
+    locationSource: currentLocation?.source ?? null,
+
+    status: "confirmed",
+    paymentStatus: "paid",
+    paymentMethod: methodLabel,
+    razorpayPaymentId: paymentId || "",
+    agentAssigned: false,
+    timestamp: Date.now()
+  };
+
+  try {
+    const bookingRef = push(ref(db, "bookings/" + userPhone));
+    await set(bookingRef, booking);
+
+    localStorage.setItem("ridefix_last_booking_id", bookingRef.key);
+    localStorage.removeItem("ridefix_pending_booking_id");
+
+    qrModal.classList.remove("active");
+    alert("Booking Confirmed! Payment ID: " + paymentId);
+    window.location.href = "index.html";
+  } catch (err) {
+    bookingSaved = false;
+    console.error("Firebase save failed:", err);
+    qrModal.classList.remove("active");
+    message.style.color = "#f87171";
+    message.textContent =
+      "Payment verified (ID: " + paymentId + "), but network error saving booking. Screenshot this ID and contact support.";
+    resetButton();
+  }
+}
+
+/* OPEN RAZORPAY UPI APPS WHEN CLICKED ON SAME PHONE */
+function openRazorpayUpiCheckout() {
+  if (typeof Razorpay === "undefined") {
+    alert("Payment SDK loading, please wait a second.");
+    return;
+  }
+
+  const userPhone = phoneInput.value.trim();
+  const customerName = $("customer-name").value.trim();
+  const serviceName = selectedService.name || "Doorstep Service";
+
+  const rzp = new Razorpay({
+    key: RAZORPAY_KEY_ID,
+    amount: BOOKING_FEE_INR * 100,
+    currency: "INR",
+    name: "RideFix",
+    description: serviceName + " Booking Fee",
+    prefill: {
+      name: customerName,
+      contact: "+91" + userPhone
+    },
+    theme: { color: "#10b981" },
+    config: {
+      display: {
+        blocks: {
+          upi: {
+            name: "Pay via UPI",
+            instruments: [{ method: "upi" }]
+          }
+        },
+        sequence: ["block.upi"],
+        preferences: { show_default_blocks: false }
+      }
+    },
+    handler: function (resp) {
+      confirmAndSaveBooking(resp.razorpay_payment_id, "razorpay_upi");
+    }
+  });
+
+  rzp.open();
+}
+
+/* GENERATE DYNAMIC QR + AUTO POLL EVERY 3 SECONDS */
+form.addEventListener("submit", async event => {
   event.preventDefault();
 
   const userPhone = phoneInput.value.trim();
@@ -561,119 +948,136 @@ form.addEventListener("submit", event => {
     return;
   }
 
-  if (!form.checkValidity()) {
-    form.reportValidity();
-    return;
-  }
-
-  if (typeof Razorpay === "undefined") {
-    message.textContent = "Payment gateway failed to load. Check internet and refresh.";
-    return;
-  }
-
   const customerName = $("customer-name").value.trim();
+  const addressVal = $("address").value.trim();
+  const bikeBrand = $("bike-brand").value;
+  const bikeModel = $("bike-model").value.trim();
+
+  if (!customerName || !addressVal || !bikeBrand || !bikeModel) {
+    message.style.color = "#f87171";
+    message.textContent = "Please fill Full Name, Service Address, Bike Brand and Bike Model first.";
+    alert("Please fill all required (*) fields above!");
+    return;
+  }
+
   const serviceName = selectedService.name || "Doorstep Service";
 
   button.disabled = true;
-  button.textContent = "Opening Razorpay...";
+  button.textContent = "Generating ₹49 QR...";
   message.textContent = "";
+  bookingSaved = false;
 
-  const options = {
-    key: RAZORPAY_KEY_ID,
-    amount: BOOKING_FEE_INR * 100, // ₹49 = 4900 paise
-    currency: "INR",
-    name: "RideFix",
-    description: serviceName + " Booking Fee",
-    prefill: {
-      name: customerName,
-      contact: "+91" + userPhone
-    },
-    notes: {
-      service: serviceName,
-      phone: userPhone,
-      bike: $("bike-brand").value + " " + $("bike-model").value.trim()
-    },
-    theme: {
-      color: "#10b981"
-    },
-    config: {
-      display: {
-        blocks: {
-          upi: {
-            name: "Pay via UPI / QR",
-            instruments: [{ method: "upi" }]
-          }
-        },
-        sequence: ["block.upi"],
-        preferences: { show_default_blocks: true }
-      }
-    },
-    handler: async function (rzpResponse) {
-      button.textContent = "Confirming booking...";
-      message.style.color = "#10b981";
-      message.textContent = "Payment received! Saving your booking...";
-
-      const booking = {
-        service: serviceName,
-        serviceType: "doorstep",
+  try {
+    const res = await fetch(WORKER_URL + "/create-qr", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
         amount: BOOKING_FEE_INR,
-        currency: "INR",
+        phone: userPhone,
         customerName: customerName,
-        userPhone: userPhone,
-        address: $("address").value.trim(),
-        bikeBrand: $("bike-brand").value,
-        bikeModel: $("bike-model").value.trim(),
-        registrationNumber: $("registration").value.trim().toUpperCase(),
-        problem: $("problem").value.trim(),
+        description: serviceName + " Booking"
+      })
+    });
 
-        latitude: currentLocation?.latitude ?? null,
-        longitude: currentLocation?.longitude ?? null,
-        locationAccuracyMeters: currentLocation?.accuracy ?? null,
-        locationSource: currentLocation?.source ?? null,
+    const data = await res.json();
 
-        status: "confirmed",
-        paymentStatus: "paid",
-        paymentMethod: "razorpay",
-        razorpayPaymentId: rzpResponse.razorpay_payment_id || "",
-        agentAssigned: false,
-        timestamp: Date.now()
-      };
-
-      try {
-        const bookingRef = push(ref(db, "bookings/" + userPhone));
-        await set(bookingRef, booking);
-
-        localStorage.setItem("ridefix_last_booking_id", bookingRef.key);
-        localStorage.removeItem("ridefix_pending_booking_id");
-
-        alert("Booking Confirmed! Payment ID: " + rzpResponse.razorpay_payment_id);
-        window.location.href = "index.html";
-      } catch (err) {
-        console.error("Firebase save after payment failed:", err);
-        message.style.color = "#f87171";
-        message.textContent =
-          "Payment successful (ID: " + rzpResponse.razorpay_payment_id +
-          "), but network error saving booking. Screenshot this ID and contact support.";
-        resetButton();
-      }
-    },
-    modal: {
-      ondismiss: function () {
-        message.style.color = "#a1a1aa";
-        message.textContent = "Payment cancelled. Tap button again to pay ₹49.";
-        resetButton();
-      }
+    if (!res.ok || !data.id) {
+      throw new Error(JSON.stringify(data));
     }
-  };
 
-  const rzp = new Razorpay(options);
-  rzp.on("payment.failed", function (resp) {
+    currentQrId = data.id;
+    qrImageBox.innerHTML = "";
+    qrImageBox.classList.remove("rf-qr-generated");
+
+    const upiUri = data.image_content || "";
+
+    if (upiUri && typeof QRCode !== "undefined") {
+      qrImageBox.classList.add("rf-qr-generated");
+      new QRCode(qrImageBox, {
+        text: upiUri,
+        width: 185,
+        height: 185,
+        colorDark: "#080a0c",
+        colorLight: "#ffffff",
+        correctLevel: QRCode.CorrectLevel.M
+      });
+
+      const queryPart = upiUri.includes("?") ? upiUri.split("?")[1] : "";
+      $("btn-phonepe").href = queryPart ? `phonepe://pay?${queryPart}` : upiUri;
+      $("btn-gpay").href = queryPart ? `tez://upi/pay?${queryPart}` : upiUri;
+      $("btn-paytm").href = queryPart ? `paytmmp://pay?${queryPart}` : upiUri;
+      payUpiAppsBtn.href = upiUri;
+      $("btn-phonepe").onclick = null;
+      $("btn-gpay").onclick = null;
+      $("btn-paytm").onclick = null;
+      payUpiAppsBtn.onclick = null;
+    } else if (data.image_url) {
+      qrImageBox.innerHTML = `<img src="${data.image_url}" class="rf-full-banner" alt="Razorpay UPI QR">`;
+
+      const openApps = e => {
+        e.preventDefault();
+        openRazorpayUpiCheckout();
+      };
+      $("btn-phonepe").href = "#";
+      $("btn-gpay").href = "#";
+      $("btn-paytm").href = "#";
+      payUpiAppsBtn.href = "#";
+      $("btn-phonepe").onclick = openApps;
+      $("btn-gpay").onclick = openApps;
+      $("btn-paytm").onclick = openApps;
+      payUpiAppsBtn.onclick = openApps;
+    }
+
+    qrLiveStatus.style.background = "rgba(16,185,129,0.08)";
+    qrLiveStatus.style.borderColor = "rgba(16,185,129,0.24)";
+    qrLiveStatus.innerHTML = '<span class="rf-spinner"></span><span>Awaiting payment confirmation...</span>';
+    qrModal.classList.add("active");
+    if (window.lucide) lucide.createIcons();
+
+    stopTimers();
+
+    // 5:00 Minute Live Countdown Timer
+    let secondsLeft = 300;
+    const timerEl = $("qr-timer");
+    timerEl.textContent = "05:00";
+    countdownTimer = setInterval(() => {
+      if (!qrModal.classList.contains("active") || bookingSaved) {
+        clearInterval(countdownTimer);
+        return;
+      }
+      secondsLeft--;
+      if (secondsLeft <= 0) {
+        closeQrModal();
+        message.style.color = "#f87171";
+        message.textContent = "QR session expired. Tap button to generate a fresh QR.";
+        return;
+      }
+      const m = String(Math.floor(secondsLeft / 60)).padStart(2, "0");
+      const s = String(secondsLeft % 60).padStart(2, "0");
+      timerEl.textContent = `${m}:${s}`;
+    }, 1000);
+
+    // Poll payment status every 3 seconds
+    pollTimer = setInterval(async () => {
+      if (!currentQrId || bookingSaved) return;
+      try {
+        const checkRes = await fetch(
+          WORKER_URL + "/check-qr?qr_id=" + encodeURIComponent(currentQrId)
+        );
+        const checkData = await checkRes.json();
+
+        if (checkData.paid) {
+          await confirmAndSaveBooking(currentQrId, "razorpay_dynamic_qr");
+        }
+      } catch (e) {}
+    }, 3000);
+
+  } catch (err) {
+    console.error("Dynamic QR error:", err);
     message.style.color = "#f87171";
-    message.textContent = "Payment failed: " + (resp.error?.description || "Please try again.");
+    message.textContent = "QR Error: " + err.message;
     resetButton();
-  });
-
-  rzp.open();
+  }
 });
 
 map.whenReady(() => {
