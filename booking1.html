@@ -921,14 +921,24 @@ function extractUpiFromImageUrl(imageUrl) {
   });
 }
 
+function buildAppDeepLink(upiUri, appKey) {
+  if (!upiUri) return "#";
+  const queryPart = upiUri.includes("?") ? upiUri.split("?")[1] : "";
+  if (!queryPart) return upiUri;
+  if (appKey === "phonepe") return `phonepe://pay?${queryPart}`;
+  if (appKey === "gpay") return `tez://upi/pay?${queryPart}`;
+  if (appKey === "paytm") return `paytmmp://pay?${queryPart}`;
+  return upiUri;
+}
+
 function bindNativeUpiChooser(upiUri) {
   if (!upiUri || !upiUri.startsWith("upi://")) return false;
   decodedUpiUri = upiUri;
 
-  // Setting direct upi://pay?... href triggers Android native "Open with" app chooser
-  $("btn-phonepe").href = upiUri;
-  $("btn-gpay").href = upiUri;
-  $("btn-paytm").href = upiUri;
+  // PhonePe, GPay, Paytm get app-specific deep links; Other UPI Apps opens native "Open with" chooser via upi://pay?...
+  $("btn-phonepe").href = buildAppDeepLink(upiUri, "phonepe");
+  $("btn-gpay").href = buildAppDeepLink(upiUri, "gpay");
+  $("btn-paytm").href = buildAppDeepLink(upiUri, "paytm");
   payUpiAppsBtn.href = upiUri;
 
   $("btn-phonepe").onclick = null;
@@ -962,11 +972,6 @@ function openRazorpayNativeChooserFallback() {
     },
     theme: { color: "#10b981" },
     handler: function (resp) {
-    
-
-
-
-
       confirmAndSaveBooking(resp.razorpay_payment_id, "razorpay_upi");
     }
   });
@@ -1061,8 +1066,20 @@ form.addEventListener("submit", async event => {
       $("btn-paytm").onclick = fallbackClick;
       payUpiAppsBtn.onclick = fallbackClick;
 
-      extractUpiFromImageUrl(data.image_url).then(upiStr => {
-        if (upiStr) bindNativeUpiChooser(upiStr);
+      extractUpiFromImageUrl(data.image_url).then(async upiStr => {
+        if (upiStr) {
+          bindNativeUpiChooser(upiStr);
+          return;
+        }
+        try {
+          const uriRes = await fetch(WORKER_URL + "/qr-uri?qr_id=" + encodeURIComponent(data.id));
+          if (uriRes.ok) {
+            const uriJson = await uriRes.json();
+            if (uriJson && uriJson.upi_uri) {
+              bindNativeUpiChooser(uriJson.upi_uri);
+            }
+          }
+        } catch (e) {}
       });
     }
 
