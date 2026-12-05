@@ -237,7 +237,7 @@ select option{background:#111315;color:white}
     <div class="flex gap-3 items-start">
       <i data-lucide="shield-check" class="green shrink-0 mt-0.5"></i>
       <p class="text-white/60 text-xs leading-relaxed">
-        Pay ₹49 via UPI / Card / NetBanking to confirm your doorstep booking immediately.
+        Pay ₹49 via UPI / QR / Card / NetBanking to confirm your doorstep booking immediately.
       </p>
     </div>
   </div>
@@ -268,7 +268,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
 // ========== RAZORPAY CONFIG ==========
-const RAZORPAY_KEY_ID = "rzp_live_U8HBwaDel9fDkh"; // <-- इथे तुझी rzp_live_... Key टाक
+const RAZORPAY_KEY_ID = "rzp_live_U8HBwaDel9fDkh";
 const BOOKING_FEE_INR = 49;
 // =====================================
 
@@ -596,6 +596,18 @@ form.addEventListener("submit", event => {
     theme: {
       color: "#10b981"
     },
+    config: {
+      display: {
+        blocks: {
+          upi: {
+            name: "Pay via UPI / QR",
+            instruments: [{ method: "upi" }]
+          }
+        },
+        sequence: ["block.upi"],
+        preferences: { show_default_blocks: true }
+      }
+    },
     handler: async function (rzpResponse) {
       button.textContent = "Confirming booking...";
       message.style.color = "#10b981";
@@ -635,7 +647,7 @@ form.addEventListener("submit", event => {
         localStorage.removeItem("ridefix_pending_booking_id");
 
         alert("Booking Confirmed! Payment ID: " + rzpResponse.razorpay_payment_id);
-        window.location.href = "index.html"; // किंवा तुझ्या My Bookings पेजचे नाव टाक
+        window.location.href = "index.html";
       } catch (err) {
         console.error("Firebase save after payment failed:", err);
         message.style.color = "#f87171";
