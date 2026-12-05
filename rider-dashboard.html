@@ -818,6 +818,12 @@ async function initializeDashboard() {
     }
 
     riderData = riderSnap.data();
+    if (window.Android && typeof window.Android.saveRiderPhone === "function") {
+    window.Android.saveRiderPhone(phone);
+}
+
+    
+    
 
     if (normal(riderData.status) !== "approved") {
       showNotice("Your rider account is not approved. Please contact RideFix Admin.","error");

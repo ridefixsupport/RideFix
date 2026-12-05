@@ -88,8 +88,9 @@ body{display:grid;place-items:center;background:radial-gradient(ellipse at 50% 5
   const cleanPhone = rawPhone.replace(/\D/g, '').replace(/^91(?=\d{10}$)/, '');
   const isLoggedIn = localStorage.getItem('ridefix_rider_logged_in') === 'true' && /^\d{10}$/.test(cleanPhone);
 
-  if (isLoggedIn && window.Android && typeof window.Android.savePhone === 'function') {
-    window.Android.savePhone(cleanPhone);
+  if (isLoggedIn && window.Android) {
+    if (typeof window.Android.saveRiderPhone === 'function') window.Android.saveRiderPhone(cleanPhone);
+    else if (typeof window.Android.savePhone === 'function') window.Android.savePhone(cleanPhone);
   }
 
   setTimeout(() => {
