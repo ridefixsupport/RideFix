@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -10,6 +9,7 @@
 <script src="https://unpkg.com/lucide@latest"></script>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
 
 <style>
@@ -42,9 +42,9 @@ select option{background:#111315;color:white}
   width:100%;border:0;border-radius:17px;padding:17px;
   background:#10b981;color:#03130e;font-size:15px;
   font-weight:900;display:flex;align-items:center;
-  justify-content:center;gap:10px
+  justify-content:center;gap:10px;cursor:pointer
 }
-.primary-btn:disabled{opacity:.55}
+.primary-btn:disabled{opacity:.55;cursor:not-allowed}
 .back-btn{
   width:42px;height:42px;display:flex;
   align-items:center;justify-content:center;
@@ -117,7 +117,7 @@ select option{background:#111315;color:white}
       <p class="text-white/40 text-xs">Booking charges</p>
       <p class="text-white/30 text-[10px] mt-1">Service booking fee</p>
     </div>
-    <p class="text-3xl font-black text-emerald-400">₹99</p>
+    <p class="text-3xl font-black text-emerald-400">₹49</p>
   </div>
 </div>
 
@@ -235,23 +235,22 @@ select option{background:#111315;color:white}
 
   <div class="rounded-2xl p-4 mb-5 bg-emerald-500/[0.07] border border-emerald-500/20">
     <div class="flex gap-3 items-start">
-      <i data-lucide="info" class="green shrink-0 mt-0.5"></i>
+      <i data-lucide="shield-check" class="green shrink-0 mt-0.5"></i>
       <p class="text-white/60 text-xs leading-relaxed">
-        Check your booking details before continuing.
-        The ₹99 booking charge will be shown on the next payment page.
+        Pay ₹49 via UPI / Card / NetBanking to confirm your doorstep booking immediately.
       </p>
     </div>
   </div>
 
   <button class="primary-btn" id="confirm-btn" type="submit" disabled>
-    <i data-lucide="arrow-right" width="20"></i>
-    CONTINUE TO PAYMENT · ₹99
+    <i data-lucide="lock" width="18"></i>
+    PAY ₹49 & CONFIRM BOOKING
   </button>
 
   <p id="message" class="text-center text-xs mt-4 text-white/50" role="status"></p>
 
   <p class="text-center text-white/25 text-[10px] mt-5">
-    RideFix Premium · Doorstep Service
+    RideFix Premium · Secured by Razorpay
   </p>
 </form>
 </main>
@@ -267,6 +266,11 @@ import {
 import {
   getDatabase, ref, push, set
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+// ========== RAZORPAY CONFIG ==========
+const RAZORPAY_KEY_ID = "rzp_live_U8HBwaDel9fDkh"; // <-- इथे तुझी rzp_live_... Key टाक
+const BOOKING_FEE_INR = 49;
+// =====================================
 
 const firebaseConfig = {
   apiKey: "AIzaSyDyAqz5_6-i7xIlPAdMUBhdVCZwV262Prw",
@@ -304,11 +308,15 @@ try {
 
 $("service-title").textContent = selectedService.name || "Doorstep Service";
 
+function resetButton() {
+  button.disabled = false;
+  button.innerHTML = '<i data-lucide="lock" width="18"></i> PAY ₹49 & CONFIRM BOOKING';
+  if (window.lucide) lucide.createIcons();
+}
+
 function updateSubmitState() {
   const savedPhone = localStorage.getItem("ridefix_phone") || "";
-  const phoneValid = /^[6-9]\d{9}$/.test(savedPhone) &&
-                     phoneInput.value === savedPhone;
-
+  const phoneValid = /^[6-9]\d{9}$/.test(savedPhone) && phoneInput.value === savedPhone;
   button.disabled = !phoneValid;
 }
 
@@ -326,7 +334,7 @@ if (/^[6-9]\d{9}$/.test(savedPhone)) {
 
 if (window.lucide) lucide.createIcons();
 
-/* MAP: unchanged */
+/* MAP */
 const map = L.map("map", {
   zoomControl: true,
   attributionControl: true
@@ -352,8 +360,7 @@ const labels = L.tileLayer(
 $("satellite-btn").addEventListener("click", () => {
   if (!map.hasLayer(imagery)) map.addLayer(imagery);
   if (!map.hasLayer(labels)) map.addLayer(labels);
-  locationStatus.textContent =
-    "Satellite imagery with available place labels is enabled.";
+  locationStatus.textContent = "Satellite imagery with available place labels is enabled.";
   setTimeout(() => map.invalidateSize(), 100);
 });
 
@@ -402,7 +409,6 @@ function setMarker(lat, lng, accuracy) {
 
 async function reverseGeocode(lat, lng) {
   const requestId = ++addressRequest;
-
   try {
     const url = new URL("https://nominatim.openstreetmap.org/reverse");
     url.searchParams.set("format", "jsonv2");
@@ -414,7 +420,6 @@ async function reverseGeocode(lat, lng) {
     const response = await fetch(url.toString(), {
       headers: { "Accept": "application/json" }
     });
-
     if (!response.ok) throw new Error("Address lookup failed");
 
     const data = await response.json();
@@ -436,17 +441,13 @@ async function reverseGeocode(lat, lng) {
 
     if (address) {
       $("address").value = address.slice(0, 500);
-      locationStatus.textContent =
-        "Location address updated. Coordinates are saved below.";
+      locationStatus.textContent = "Location address updated. Coordinates are saved below.";
     } else {
-      locationStatus.textContent =
-        "GPS found, but the address could not be determined. Enter your address manually.";
+      locationStatus.textContent = "GPS found, but the address could not be determined. Enter your address manually.";
     }
   } catch (error) {
-    console.warn("Reverse geocoding error:", error);
     if (requestId === addressRequest) {
-      locationStatus.textContent =
-        "GPS coordinates found, but village/address lookup failed. You can enter the address manually.";
+      locationStatus.textContent = "GPS coordinates found, but village/address lookup failed. You can enter the address manually.";
     }
   }
 }
@@ -454,81 +455,56 @@ async function reverseGeocode(lat, lng) {
 function finishLocationRequest() {
   locationRequest = false;
   locationBtn.disabled = false;
-  locationBtn.innerHTML =
-    '<i data-lucide="locate-fixed" width="15" class="inline"></i> Use My GPS';
+  locationBtn.innerHTML = '<i data-lucide="locate-fixed" width="15" class="inline"></i> Use My GPS';
   if (window.lucide) lucide.createIcons();
 }
 
-/* NEW: Ask for location permission when the page opens */
 async function askLocationPermissionOnLoad() {
-  if (!window.isSecureContext || !navigator.geolocation) {
-    return;
-  }
-
+  if (!window.isSecureContext || !navigator.geolocation) return;
   try {
     if (navigator.permissions?.query) {
-      const permission = await navigator.permissions.query({
-        name: "geolocation"
-      });
-
+      const permission = await navigator.permissions.query({ name: "geolocation" });
       if (permission.state === "granted") {
-        locationStatus.textContent =
-          'Location permission already granted. Tap "Use My GPS" to find your location.';
+        locationStatus.textContent = 'Location permission already granted. Tap "Use My GPS" to find your location.';
         return;
       }
-
       if (permission.state === "denied") {
-        locationStatus.textContent =
-          "Location permission is blocked. Allow Location in your browser site settings.";
+        locationStatus.textContent = "Location permission is blocked. Allow Location in your browser site settings.";
         return;
       }
     }
-  } catch (error) {
-    // Use the standard geolocation permission request below.
-  }
+  } catch (error) {}
 
   navigator.geolocation.getCurrentPosition(
     () => {
-      locationStatus.textContent =
-        'Location permission granted. Tap "Use My GPS" to show your location on the map.';
+      locationStatus.textContent = 'Location permission granted. Tap "Use My GPS" to show your location on the map.';
     },
     error => {
       if (error.code === 1) {
-        locationStatus.textContent =
-          "Location permission was not granted. Allow Location access in browser settings.";
+        locationStatus.textContent = "Location permission was not granted. Allow Location access in browser settings.";
       }
     },
-    {
-      enableHighAccuracy: true,
-      timeout: 30000,
-      maximumAge: 0
-    }
+    { enableHighAccuracy: true, timeout: 30000, maximumAge: 0 }
   );
 }
 
 askLocationPermissionOnLoad();
 
-/* EXISTING: Use My GPS button */
 locationBtn.addEventListener("click", () => {
   if (locationRequest) return;
-
   if (!window.isSecureContext) {
-    locationStatus.textContent =
-      "GPS requires HTTPS. Open your GitHub Pages website using its https:// address.";
+    locationStatus.textContent = "GPS requires HTTPS.";
     return;
   }
-
   if (!navigator.geolocation) {
-    locationStatus.textContent =
-      "GPS is not supported by this browser. Enter your address manually.";
+    locationStatus.textContent = "GPS is not supported by this browser.";
     return;
   }
 
   locationRequest = true;
   locationBtn.disabled = true;
   locationBtn.textContent = "Finding GPS...";
-  locationStatus.textContent =
-    "Waiting for your phone's GPS. Allow location permission when asked.";
+  locationStatus.textContent = "Waiting for your phone's GPS...";
 
   navigator.geolocation.getCurrentPosition(
     async position => {
@@ -550,14 +526,8 @@ locationBtn.addEventListener("click", () => {
         setMarker(lat, lng, accuracy);
         map.setView([lat, lng], 18, { animate: true });
 
-        const accuracyText = Number.isFinite(accuracy)
-          ? Math.round(accuracy) + " metres"
-          : "unknown";
-
-        locationStatus.textContent =
-          "GPS detected. Accuracy: approximately " + accuracyText +
-          ". Finding village and address...";
-
+        const accuracyText = Number.isFinite(accuracy) ? Math.round(accuracy) + " metres" : "unknown";
+        locationStatus.textContent = "GPS detected. Accuracy: ~" + accuracyText + ". Finding address...";
         await reverseGeocode(lat, lng);
       } finally {
         finishLocationRequest();
@@ -565,40 +535,26 @@ locationBtn.addEventListener("click", () => {
     },
     error => {
       finishLocationRequest();
-
       const errors = {
-        1: "Location permission denied. Allow location access in your browser settings.",
-        2: "GPS location is unavailable. Turn on your phone's Location setting and try again.",
-        3: "GPS request timed out. Try again outdoors with a clear view of the sky."
+        1: "Location permission denied. Allow location access in settings.",
+        2: "GPS location unavailable. Turn on phone Location and try again.",
+        3: "GPS request timed out. Try again outdoors."
       };
-
-      locationStatus.textContent =
-        errors[error.code] ||
-        "Unable to detect GPS. Please enter your address manually.";
+      locationStatus.textContent = errors[error.code] || "Unable to detect GPS. Enter address manually.";
     },
-    {
-      enableHighAccuracy: true,
-      timeout: 30000,
-      maximumAge: 0
-    }
+    { enableHighAccuracy: true, timeout: 30000, maximumAge: 0 }
   );
 });
 
-/* EXISTING: Firebase booking */
-form.addEventListener("submit", async event => {
+/* DIRECT RAZORPAY PAYMENT + FIREBASE SAVE */
+form.addEventListener("submit", event => {
   event.preventDefault();
 
   const userPhone = phoneInput.value.trim();
   const loggedInPhone = localStorage.getItem("ridefix_phone") || "";
 
-  if (
-    !loggedInPhone ||
-    !/^[6-9]\d{9}$/.test(loggedInPhone) ||
-    userPhone !== loggedInPhone
-  ) {
-    message.textContent =
-      "Please login again with your registered mobile number.";
-
+  if (!loggedInPhone || !/^[6-9]\d{9}$/.test(loggedInPhone) || userPhone !== loggedInPhone) {
+    message.textContent = "Please login again with your registered mobile number.";
     if (confirm("Please login before booking. Open login page?")) {
       window.location.href = "login2.html";
     }
@@ -610,60 +566,102 @@ form.addEventListener("submit", async event => {
     return;
   }
 
-  if (!/^[6-9]\d{9}$/.test(userPhone)) {
-    message.textContent = "Please check your registered mobile number.";
+  if (typeof Razorpay === "undefined") {
+    message.textContent = "Payment gateway failed to load. Check internet and refresh.";
     return;
   }
 
+  const customerName = $("customer-name").value.trim();
+  const serviceName = selectedService.name || "Doorstep Service";
+
   button.disabled = true;
-  button.textContent = "Saving booking...";
+  button.textContent = "Opening Razorpay...";
   message.textContent = "";
 
-  const booking = {
-    service: selectedService.name || "Doorstep Service",
-    serviceType: "doorstep",
-    amount: 99,
+  const options = {
+    key: RAZORPAY_KEY_ID,
+    amount: BOOKING_FEE_INR * 100, // ₹49 = 4900 paise
     currency: "INR",
-    customerName: $("customer-name").value.trim(),
-    userPhone: userPhone,
-    address: $("address").value.trim(),
-    bikeBrand: $("bike-brand").value,
-    bikeModel: $("bike-model").value.trim(),
-    registrationNumber: $("registration").value.trim().toUpperCase(),
-    problem: $("problem").value.trim(),
+    name: "RideFix",
+    description: serviceName + " Booking Fee",
+    prefill: {
+      name: customerName,
+      contact: "+91" + userPhone
+    },
+    notes: {
+      service: serviceName,
+      phone: userPhone,
+      bike: $("bike-brand").value + " " + $("bike-model").value.trim()
+    },
+    theme: {
+      color: "#10b981"
+    },
+    handler: async function (rzpResponse) {
+      button.textContent = "Confirming booking...";
+      message.style.color = "#10b981";
+      message.textContent = "Payment received! Saving your booking...";
 
-    latitude: currentLocation?.latitude ?? null,
-    longitude: currentLocation?.longitude ?? null,
-    locationAccuracyMeters: currentLocation?.accuracy ?? null,
-    locationSource: currentLocation?.source ?? null,
+      const booking = {
+        service: serviceName,
+        serviceType: "doorstep",
+        amount: BOOKING_FEE_INR,
+        currency: "INR",
+        customerName: customerName,
+        userPhone: userPhone,
+        address: $("address").value.trim(),
+        bikeBrand: $("bike-brand").value,
+        bikeModel: $("bike-model").value.trim(),
+        registrationNumber: $("registration").value.trim().toUpperCase(),
+        problem: $("problem").value.trim(),
 
-    status: "awaiting_payment",
-    paymentStatus: "unpaid",
-    agentAssigned: false,
-    timestamp: Date.now()
+        latitude: currentLocation?.latitude ?? null,
+        longitude: currentLocation?.longitude ?? null,
+        locationAccuracyMeters: currentLocation?.accuracy ?? null,
+        locationSource: currentLocation?.source ?? null,
+
+        status: "confirmed",
+        paymentStatus: "paid",
+        paymentMethod: "razorpay",
+        razorpayPaymentId: rzpResponse.razorpay_payment_id || "",
+        agentAssigned: false,
+        timestamp: Date.now()
+      };
+
+      try {
+        const bookingRef = push(ref(db, "bookings/" + userPhone));
+        await set(bookingRef, booking);
+
+        localStorage.setItem("ridefix_last_booking_id", bookingRef.key);
+        localStorage.removeItem("ridefix_pending_booking_id");
+
+        alert("Booking Confirmed! Payment ID: " + rzpResponse.razorpay_payment_id);
+        window.location.href = "index.html"; // किंवा तुझ्या My Bookings पेजचे नाव टाक
+      } catch (err) {
+        console.error("Firebase save after payment failed:", err);
+        message.style.color = "#f87171";
+        message.textContent =
+          "Payment successful (ID: " + rzpResponse.razorpay_payment_id +
+          "), but network error saving booking. Screenshot this ID and contact support.";
+        resetButton();
+      }
+    },
+    modal: {
+      ondismiss: function () {
+        message.style.color = "#a1a1aa";
+        message.textContent = "Payment cancelled. Tap button again to pay ₹49.";
+        resetButton();
+      }
+    }
   };
 
-  try {
-    const bookingRef = push(ref(db, "bookings/" + userPhone));
-    await set(bookingRef, booking);
+  const rzp = new Razorpay(options);
+  rzp.on("payment.failed", function (resp) {
+    message.style.color = "#f87171";
+    message.textContent = "Payment failed: " + (resp.error?.description || "Please try again.");
+    resetButton();
+  });
 
-    localStorage.setItem("ridefix_pending_booking_id", bookingRef.key);
-    localStorage.setItem("ridefix_pending_booking_phone", userPhone);
-
-    window.location.href =
-      "payment1.html?bookingId=" + encodeURIComponent(bookingRef.key);
-  } catch (error) {
-    console.error("Booking save failed:", error);
-
-    message.textContent =
-      "Booking could not be saved. Please check your connection and try again.";
-
-    button.disabled = false;
-    button.innerHTML =
-      '<i data-lucide="arrow-right" width="20"></i> CONTINUE TO PAYMENT · ₹99';
-
-    if (window.lucide) lucide.createIcons();
-  }
+  rzp.open();
 });
 
 map.whenReady(() => {
@@ -674,7 +672,7 @@ window.addEventListener("resize", () => {
   map.invalidateSize();
 });
 
-/* EXISTING: Music */
+/* Music */
 const pandaMusic = $("panda-music");
 pandaMusic.volume = 0.35;
 
@@ -682,13 +680,9 @@ if (sessionStorage.getItem("play_booking_music") === "yes") {
   pandaMusic.volume = 0.5;
   pandaMusic.play().then(() => {
     sessionStorage.removeItem("play_booking_music");
-  }).catch(error => {
-    console.log("Music autoplay blocked:", error);
-  });
+  }).catch(() => {});
 } else {
-  pandaMusic.play().catch(() => {
-    console.log("Music autoplay blocked by browser.");
-  });
+  pandaMusic.play().catch(() => {});
 }
 
 if (window.lucide) lucide.createIcons();
