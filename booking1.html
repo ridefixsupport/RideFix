@@ -892,6 +892,7 @@ async function confirmAndSaveBooking(paymentId, methodLabel) {
 }
 
 /* OPEN RAZORPAY UPI APPS WHEN CLICKED ON SAME PHONE */
+/* OPEN RAZORPAY UPI APPS WHEN CLICKED ON SAME PHONE */
 function openRazorpayUpiCheckout() {
   if (typeof Razorpay === "undefined") {
     alert("Payment SDK loading, please wait a second.");
@@ -910,21 +911,10 @@ function openRazorpayUpiCheckout() {
     description: serviceName + " Booking Fee",
     prefill: {
       name: customerName,
-      contact: "+91" + userPhone
+      contact: "+91" + userPhone,
+      method: "upi"
     },
     theme: { color: "#10b981" },
-    config: {
-      display: {
-        blocks: {
-          upi: {
-            name: "Pay via UPI",
-            instruments: [{ method: "upi" }]
-          }
-        },
-        sequence: ["block.upi"],
-        preferences: { show_default_blocks: false }
-      }
-    },
     handler: function (resp) {
       confirmAndSaveBooking(resp.razorpay_payment_id, "razorpay_upi");
     }
@@ -932,6 +922,13 @@ function openRazorpayUpiCheckout() {
 
   rzp.open();
 }
+
+
+
+
+
+
+
 
 /* GENERATE DYNAMIC QR + AUTO POLL EVERY 3 SECONDS */
 form.addEventListener("submit", async event => {
