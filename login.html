@@ -31,6 +31,7 @@
 </script>
 
 <style>
+    
 * { box-sizing: border-box; }
 
 body {
@@ -192,7 +193,7 @@ select.glass-input {
 <div id="screen-login">
   <!-- Header Image -->
   <div class="relative h-[42vh] w-full angled-header animate-slide-down-photo">
-  <img  src="file-00000000e74071fa8f175435d1ed0de0.png" class="w-full h-full object-cover" alt="RideFix">
+  <img src="file-00000000e74071fa8f175435d1ed0de0.png" class="w-full h-full object-cover" alt="RideFix">
     
     <div class="absolute inset-0 bg-gradient-to-b from-black/10 via-black/40 to-[#08090a]"></div>
   </div>
@@ -212,7 +213,7 @@ select.glass-input {
           <div class="india-badge border-r-0">🇮🇳 +91</div>
           <div class="relative flex-1">
             <i data-lucide="smartphone" class="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-emerald-400 z-10 pointer-events-none"></i>
-            <input type="tel" id="login-mobile" placeholder="Enter Your Mobile Number" inputmode="tel"
+            <input type="tel" id="login-mobile" placeholder="Enter Your Mobile Number" inputmode="tel" maxlength="10"
               style="background:rgba(255,255,255,0.04);color:white;border:1px solid rgba(255,255,255,0.08);padding:14px 16px 14px 44px;width:100%;border-top-right-radius:1rem;border-bottom-right-radius:1rem;font-size:14px;font-weight:600;font-family:'Plus Jakarta Sans',sans-serif;outline:none;">
           </div>
         </div>
@@ -428,7 +429,7 @@ const bikeData = {
 };
 
 // ===== STATE =====
-const apiKey2Factor = "2d536eb3-38e2-11f1-9800-0200cd936042";
+const apiKey2Factor = "660c8f37-6495-11f1-8f15-0200cd936042";
 const imgbbKey = "f862756aa196fea426ebce881b5cf9c5";
 let sessionID = "";
 let isOtpSent = false;
@@ -465,14 +466,19 @@ function sendOTPLogic() {
   let phone = document.getElementById('login-mobile').value.trim();
   if (phone.startsWith('+91')) phone = phone.replace('+91','');
   else if (phone.startsWith('91') && phone.length > 10) phone = phone.substring(2);
-  if (phone.length !== 10 || isNaN(phone)) {
+  if (!/^[6-9]\d{9}$/.test(phone)) {
     showStatus('status-message','✕ Please enter a valid 10-digit mobile number.','error'); return;
   }
   currentPhone = phone;
-  showStatus('status-message','🔄 Requesting OTP...','loading');
-  fetch(`https://2factor.in/API/V1/${apiKey2Factor}/SMS/+91${phone}/AUTOGEN/OTPSMS`)
+  const mainBtn = document.getElementById('main-auth-btn');
+  mainBtn.disabled = true;
+  mainBtn.innerText = "SENDING OTP...";
+  showStatus('status-message','🔄 Requesting OTP via SMS...','loading');
+
+  fetch(`https://2factor.in/API/V1/${apiKey2Factor}/SMS/${phone}/AUTOGEN/OTP1`)
     .then(r => r.json())
     .then(data => {
+      mainBtn.disabled = false;
       if (data.Status === "Success") {
         sessionID = data.Details;
         isOtpSent = true;
@@ -480,14 +486,19 @@ function sendOTPLogic() {
         document.getElementById('otp-field-wrapper').classList.remove('hidden');
         document.getElementById('display-number').innerText = "Sent to: +91 " + phone;
         document.getElementById('login-otp').focus();
-        showStatus('status-message','✓ OTP Sent Successfully!','success');
-        document.getElementById('main-auth-btn').innerText = "VERIFY & LOGIN";
+        showStatus('status-message','✓ OTP Sent Successfully via SMS!','success');
+        mainBtn.innerText = "VERIFY & LOGIN";
         setTimeout(() => lucide.createIcons(), 50);
       } else {
-        showStatus('status-message','✕ Failed to send OTP. Please try again.','error');
+        mainBtn.innerText = "REQUEST FOR OTP";
+        showStatus('status-message','✕ Failed to send OTP: ' + (data.Details || 'Please try again.'),'error');
       }
     })
-    .catch(() => showStatus('status-message','✕ Network error. Try again.','error'));
+    .catch(() => {
+      mainBtn.disabled = false;
+      mainBtn.innerText = "REQUEST FOR OTP";
+      showStatus('status-message','✕ Network error. Try again.','error');
+    });
 }
 
 function verifyOTPLogic() {
@@ -495,19 +506,29 @@ function verifyOTPLogic() {
   if (!code || code.length < 4) {
     showStatus('status-message','✕ Please enter the OTP.','error'); return;
   }
+  const mainBtn = document.getElementById('main-auth-btn');
+  mainBtn.disabled = true;
+  mainBtn.innerText = "VERIFYING...";
   showStatus('status-message','🔄 Verifying...','loading');
+
   fetch(`https://2factor.in/API/V1/${apiKey2Factor}/SMS/VERIFY/${sessionID}/${code}`)
     .then(r => r.json())
     .then(async data => {
-      if (data.Status === "Success") {
+      if (data.Status === "Success" && data.Details === "OTP Matched") {
         showStatus('status-message','✓ OTP Verified! Checking account...','success');
         await checkFirebaseUser(currentPhone);
       } else {
+        mainBtn.disabled = false;
+        mainBtn.innerText = "VERIFY & LOGIN";
         showStatus('status-message','✕ Invalid OTP! Please enter correct code.','error');
         document.getElementById('login-otp').focus();
       }
     })
-    .catch(() => showStatus('status-message','✕ Verification failed. Check connection.','error'));
+    .catch(() => {
+      mainBtn.disabled = false;
+      mainBtn.innerText = "VERIFY & LOGIN";
+      showStatus('status-message','✕ Verification failed. Check connection.','error');
+    });
 }
 
 // ===== FIREBASE CHECK =====
@@ -525,6 +546,9 @@ async function checkFirebaseUser(phone) {
       setTimeout(() => { showScreen('screen-profile'); }, 800);
     }
   } catch(err) {
+    const mainBtn = document.getElementById('main-auth-btn');
+    mainBtn.disabled = false;
+    mainBtn.innerText = "VERIFY & LOGIN";
     showStatus('status-message','✕ Error checking account. Try again.','error');
     console.error(err);
   }
@@ -533,11 +557,14 @@ async function checkFirebaseUser(phone) {
 // ===== OTP HELPERS =====
 function editNumber() {
   isOtpSent = false;
+  sessionID = "";
   document.getElementById('login-otp').value = "";
   document.getElementById('otp-field-wrapper').classList.add('hidden');
   document.getElementById('mobile-field-wrapper').style.display = 'flex';
   document.getElementById('status-message').style.display = 'none';
-  document.getElementById('main-auth-btn').innerText = "REQUEST FOR OTP";
+  const mainBtn = document.getElementById('main-auth-btn');
+  mainBtn.disabled = false;
+  mainBtn.innerText = "REQUEST FOR OTP";
   document.getElementById('login-mobile').focus();
   setTimeout(() => lucide.createIcons(), 50);
 }
@@ -546,23 +573,23 @@ function resendOTP() {
   const btn = document.getElementById('resend-btn');
   btn.disabled = true;
   btn.innerText = "Resending...";
-  fetch(`https://2factor.in/API/V1/${apiKey2Factor}/SMS/+91${currentPhone}/AUTOGEN/OTPSMS`)
+  fetch(`https://2factor.in/API/V1/${apiKey2Factor}/SMS/${currentPhone}/AUTOGEN/OTP1`)
     .then(r => r.json())
     .then(data => {
       if (data.Status === "Success") {
         sessionID = data.Details;
-        showStatus('status-message','✓ New OTP Sent!','success');
+        showStatus('status-message','✓ New OTP Sent via SMS!','success');
       } else {
         showStatus('status-message','✕ Unable to resend. Try again.','error');
       }
       setTimeout(() => {
         btn.disabled = false;
-        btn.innerHTML = `Didn't get code? <span style="color:#10b981;">Resend OTP</span>`;
+        btn.innerHTML = `Didn't get code? <span class="text-emerald-400">Resend OTP</span>`;
       }, 5000);
     })
     .catch(() => {
       btn.disabled = false;
-      btn.innerHTML = `Didn't get code? <span style="color:#10b981;">Resend OTP</span>`;
+      btn.innerHTML = `Didn't get code? <span class="text-emerald-400">Resend OTP</span>`;
     });
 }
 
