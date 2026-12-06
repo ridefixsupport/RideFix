@@ -47,10 +47,14 @@ html,body{margin:0;min-height:100%;background:#000;color:#fff;font-family:'Plus 
 .nav-item.active{color:#059669}
 .support-icon{width:48px;height:48px;background:#000;border:4px solid #f2f2f7;border-radius:17px;display:flex;justify-content:center;align-items:center;margin-top:-33px;margin-bottom:2px;box-shadow:0 8px 20px #0002}
 .hidden{display:none!important}
-.track-box{background:#f0fdf4;border:1px solid #bbf7d0;border-radius:18px;padding:14px;margin:16px 0}
-.track-button{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;background:#059669;color:white;font-size:12px;font-weight:800;padding:13px;border-radius:13px;margin-top:12px;text-decoration:none}
+.track-box{background:#f0fdf4;border:1px solid #bbf7d0;border-radius:20px;padding:14px;margin:16px 0}
+.live-map-frame{width:100%;height:230px;border-radius:14px;overflow:hidden;border:1px solid #86efac;margin-top:12px;background:#e2e8f0;position:relative}
+.live-map-frame iframe{width:100%;height:100%;border:0;display:block}
+.distance-pill{display:flex;align-items:center;justify-content:space-between;background:#ffffff;border:1px solid #bbf7d0;border-radius:13px;padding:10px 12px;margin-top:10px}
+.track-button{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;background:#059669;color:white;font-size:12px;font-weight:800;padding:12px;border-radius:13px;margin-top:10px;text-decoration:none}
 .track-note{font-size:10px;color:#64748b;line-height:1.6;margin-top:8px;overflow-wrap:anywhere}
-.live-dot{display:inline-block;width:8px;height:8px;background:#10b981;border-radius:50%;margin-right:5px}
+.live-dot{display:inline-block;width:8px;height:8px;background:#10b981;border-radius:50%;margin-right:5px;animation:pulseDot 1.4s infinite}
+@keyframes pulseDot{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(1.25)}}
 </style>
 </head>
 
@@ -159,6 +163,7 @@ const errorBox = document.getElementById("error-box");
 const emptyBox = document.getElementById("empty-box");
 const list = document.getElementById("booking-list");
 const riderCache = {};
+const riderLiveListeners = {};
 let latestRawBookings = null;
 
 function escapeHTML(value) {
@@ -170,41 +175,45 @@ function escapeHTML(value) {
 function getRiderInfo(b) {
   const riderObj = b.rider || b.assignedRider || b.agent || {};
   const id = String(b.riderId || b.assignedRiderId || b.agentId || riderObj.id || "").trim();
-  const cached = id && riderCache[id] ? riderCache[id] : {};
+  const phoneRaw = String(
+    b.riderPhone ?? b.assignedRiderPhone ?? b.riderMobile ?? b.agentPhone ?? b.mechanicPhone ??
+    riderObj.phone ?? riderObj.mobile ?? riderObj.phoneNumber ?? ""
+  ).trim();
+  const lookupKey = id || phoneRaw.replace(/\D/g, "").slice(-10);
+  const cached = lookupKey && riderCache[lookupKey] ? riderCache[lookupKey] : {};
 
   const name = String(
     b.riderName ?? b.assignedRiderName ?? b.agentName ?? b.mechanicName ??
     riderObj.name ?? riderObj.fullName ?? cached.name ?? ""
   ).trim();
 
-  const phone = String(
-    b.riderPhone ?? b.assignedRiderPhone ?? b.riderMobile ?? b.agentPhone ?? b.mechanicPhone ??
-    riderObj.phone ?? riderObj.mobile ?? riderObj.phoneNumber ?? cached.phone ?? ""
-  ).trim();
+  const phone = phoneRaw || String(cached.phone || "").trim();
 
-  return { id, name, phone };
+  return { id, lookupKey, name, phone, cached };
 }
 
-async function fetchRiderDetailsIfNeeded(riderId) {
-  if (!riderId || riderCache[riderId] !== undefined) return;
-  riderCache[riderId] = null; // mark in-progress
-  try {
-    const paths = [`riders/${riderId}`, `agents/${riderId}`, `mechanics/${riderId}`];
-    for (const path of paths) {
-      const snap = await get(ref(db, path));
-      if (snap.exists()) {
-        const val = snap.val() || {};
-        riderCache[riderId] = {
-          name: String(val.name || val.fullName || val.riderName || "").trim(),
-          phone: String(val.phone || val.mobile || val.phoneNumber || val.riderPhone || "").trim()
-        };
-        if (latestRawBookings) renderBookings(latestRawBookings);
-        return;
-      }
-    }
-  } catch (e) {
-    console.warn("Rider profile lookup skipped:", e);
-  }
+function subscribeRiderLiveLocation(lookupKey) {
+  if (!lookupKey || riderLiveListeners[lookupKey]) return;
+  riderLiveListeners[lookupKey] = true;
+
+  const paths = [`riders/${lookupKey}`, `agents/${lookupKey}`, `mechanics/${lookupKey}`];
+  paths.forEach(path => {
+    onValue(ref(db, path), snap => {
+      if (!snap.exists()) return;
+      const val = snap.val() || {};
+      const lat = Number(val.lat ?? val.latitude ?? val.riderLat ?? val.riderLatitude);
+      const lng = Number(val.lng ?? val.longitude ?? val.riderLng ?? val.riderLongitude);
+      const prev = riderCache[lookupKey] || {};
+      riderCache[lookupKey] = {
+        name: String(val.name || val.fullName || val.riderName || prev.name || "").trim(),
+        phone: String(val.phone || val.mobile || val.phoneNumber || val.riderPhone || prev.phone || "").trim(),
+        lat: Number.isFinite(lat) && lat !== 0 ? lat : prev.lat,
+        lng: Number.isFinite(lng) && lng !== 0 ? lng : prev.lng,
+        updatedAt: val.updatedAt || val.riderUpdatedAt || prev.updatedAt || null
+      };
+      if (latestRawBookings) renderBookings(latestRawBookings);
+    });
+  });
 }
 
 function getStatusText(b) {
@@ -271,17 +280,20 @@ function getCoordinates(b) {
 
 function getRiderCoordinates(b) {
   const loc = b.riderLocation || b.liveLocation || b.riderCoordinates || {};
-  const lat = Number(loc.lat ?? loc.latitude ?? b.riderLatitude ?? b.riderLat);
-  const lng = Number(loc.lng ?? loc.longitude ?? b.riderLongitude ?? b.riderLng);
+  const riderInfo = getRiderInfo(b);
+  const cached = riderInfo.cached || {};
+
+  const lat = Number(loc.lat ?? loc.latitude ?? b.riderLatitude ?? b.riderLat ?? cached.lat);
+  const lng = Number(loc.lng ?? loc.longitude ?? b.riderLongitude ?? b.riderLng ?? cached.lng);
 
   if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat)>90 || Math.abs(lng)>180) return null;
-  if ((lat===0 && lng===0) || (loc.lat==null && loc.latitude==null && b.riderLatitude==null && b.riderLat==null)) return null;
+  if (lat===0 && lng===0) return null;
 
   return {
     lat,
     lng,
-    accuracy:Number(loc.accuracy || b.riderLocationAccuracy || 0),
-    updatedAt:loc.updatedAt || b.riderLocationUpdatedAt || null
+    accuracy: Number(loc.accuracy || b.riderLocationAccuracy || 0),
+    updatedAt: loc.updatedAt || b.riderLocationUpdatedAt || b.riderUpdatedAt || cached.updatedAt || null
   };
 }
 
@@ -295,22 +307,33 @@ function distanceMeters(a,b) {
 }
 
 function trackingHTML(b,current) {
-  if (current < 2 || current > 3) return "";
+  if (current < 1 || current > 3) return "";
 
   const rider = getRiderCoordinates(b);
   const customer = getCoordinates(b);
 
   if (rider) {
-    const mapURL = `https://www.google.com/maps/dir/?api=1&destination=${rider.lat},${rider.lng}`;
-    let distanceHTML = "";
+    // Embedded Google Satellite Map showing Rider's exact live location + Route option if customer coordinates exist
+    const embedSrc = customer
+      ? `https://maps.google.com/maps?saddr=${rider.lat},${rider.lng}&daddr=${customer.lat},${customer.lng}&t=k&z=15&output=embed`
+      : `https://maps.google.com/maps?q=${rider.lat},${rider.lng}&t=k&z=17&output=embed`;
+
+    const fullMapURL = customer
+      ? `https://www.google.com/maps/dir/?api=1&origin=${rider.lat},${rider.lng}&destination=${customer.lat},${customer.lng}`
+      : `https://www.google.com/maps/search/?api=1&query=${rider.lat},${rider.lng}`;
+
+    let distanceText = "Live GPS Active";
+    let estTimeText = "";
 
     if (customer) {
       const distance = distanceMeters(customer,rider);
-      const distanceText = distance < 1000
-        ? `${Math.round(distance)} m`
-        : `${(distance/1000).toFixed(2)} km`;
+      distanceText = distance < 1000
+        ? `${Math.round(distance)} meters away`
+        : `${(distance/1000).toFixed(2)} km away`;
 
-      distanceHTML = `<p class="text-sm font-extrabold text-emerald-900 mt-2">Rider distance: ${distanceText}</p>`;
+      // Approx bike travel time (~25 km/h city average)
+      const mins = Math.max(1, Math.round((distance / 1000) / 25 * 60));
+      estTimeText = `~${mins} min`;
     }
 
     const updated = rider.updatedAt
@@ -319,15 +342,39 @@ function trackingHTML(b,current) {
 
     return `
       <div class="track-box">
-        <div class="flex items-center gap-2 text-emerald-800 font-extrabold text-sm">
-          <i data-lucide="radio-tower" class="w-5 h-5"></i>
-          <span><span class="live-dot"></span>Rider Live Tracking</span>
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-1.5 text-emerald-900 font-extrabold text-sm">
+            <span class="live-dot"></span>
+            <span>Rider Live Location</span>
+          </div>
+          <span class="bg-emerald-600 text-white text-[9px] font-extrabold px-2 py-0.5 rounded-full">LIVE GPS</span>
         </div>
-        <p class="track-note">Latest rider location is available.</p>
-        ${distanceHTML}
-        ${updated ? `<p class="track-note">Last location update: ${escapeHTML(updated)}</p>` : ""}
-        <a class="track-button" href="${mapURL}" target="_blank" rel="noopener noreferrer">
-          <i data-lucide="map-pin" class="w-4 h-4"></i> VIEW RIDER LOCATION
+
+        <div class="distance-pill">
+          <div>
+            <p class="text-[9px] font-extrabold uppercase tracking-wider text-slate-400">Distance From You</p>
+            <p class="text-base font-extrabold text-emerald-800 mt-0.5">${escapeHTML(distanceText)}</p>
+          </div>
+          ${estTimeText ? `
+            <div class="text-right">
+              <p class="text-[9px] font-extrabold uppercase tracking-wider text-slate-400">Est. Time</p>
+              <p class="text-sm font-extrabold text-slate-900 mt-0.5">${escapeHTML(estTimeText)}</p>
+            </div>` : ""}
+        </div>
+
+        <!-- DIRECT EMBEDDED GOOGLE SATELLITE MAP -->
+        <div class="live-map-frame">
+          <iframe
+            loading="lazy"
+            referrerpolicy="no-referrer-when-downgrade"
+            src="${embedSrc}">
+          </iframe>
+        </div>
+
+        ${updated ? `<p class="track-note">Last GPS update: ${escapeHTML(updated)}</p>` : ""}
+
+        <a class="track-button" href="${fullMapURL}" target="_blank" rel="noopener noreferrer">
+          <i data-lucide="navigation" class="w-4 h-4"></i> OPEN FULLSCREEN ROUTE MAP
         </a>
       </div>`;
   }
@@ -335,10 +382,17 @@ function trackingHTML(b,current) {
   return `
     <div class="track-box">
       <div class="flex items-center gap-2 text-emerald-800 font-extrabold text-sm">
-        <i data-lucide="map-pin" class="w-5 h-5"></i>Rider Tracking
+        <i data-lucide="map-pin" class="w-5 h-5"></i>Rider Live Map
       </div>
-      <p class="track-note">Waiting for the rider's GPS location. Keep this page open and check again shortly.</p>
-      ${customer ? `<a class="track-button" href="https://www.google.com/maps/search/?api=1&query=${customer.lat},${customer.lng}" target="_blank" rel="noopener noreferrer">VIEW YOUR LOCATION ON MAP</a>` : ""}
+      <p class="track-note">Waiting for the rider's live GPS signal. Map will appear here automatically once the rider starts moving.</p>
+      ${customer ? `
+        <div class="live-map-frame">
+          <iframe
+            loading="lazy"
+            referrerpolicy="no-referrer-when-downgrade"
+            src="https://maps.google.com/maps?q=${customer.lat},${customer.lng}&t=k&z=17&output=embed">
+          </iframe>
+        </div>` : ""}
     </div>`;
 }
 
@@ -349,8 +403,8 @@ function renderCard(b) {
   const progress = current < 0 ? 0 : current*25;
   const riderInfo = getRiderInfo(b);
 
-  if (riderInfo.id && (!riderInfo.name || !riderInfo.phone)) {
-    fetchRiderDetailsIfNeeded(riderInfo.id);
+  if (riderInfo.lookupKey) {
+    subscribeRiderLiveLocation(riderInfo.lookupKey);
   }
 
   let riderCardHTML = "";
@@ -461,12 +515,11 @@ function hasCompletionOtp(b) {
 async function ensureCompletionOtp(bookingId, booking) {
   if (!booking || booking.completionRequested !== true || isCompletedBooking(booking) || hasCompletionOtp(booking)) return;
 
-  // OTP is created once for this booking using a transaction, avoiding duplicate generation across tabs.
   const bookingRef = ref(db, `bookings/${phone}/${bookingId}`);
   try {
     await runTransaction(bookingRef, current => {
       if (!current || current.completionRequested !== true || isCompletedBooking(current) || hasCompletionOtp(current)) {
-        return; // abort; another listener/tab may already have created the OTP
+        return;
       }
       const otp = String(Math.floor(100000 + Math.random() * 900000));
       return {
@@ -491,14 +544,12 @@ function renderBookings(data) {
     .map(([id,b])=>({...b,_id:id}))
     .sort((a,b)=>Number(b.timestamp||0)-Number(a.timestamp||0));
 
-  // Generate an OTP only after the rider explicitly requests completion.
   allBookings.forEach(b => {
     if (b.completionRequested === true && !isCompletedBooking(b) && !hasCompletionOtp(b)) {
       ensureCompletionOtp(b._id, b);
     }
   });
 
-  // Completed orders belong in History, not Active Bookings.
   const bookings = allBookings.filter(b => !isCompletedBooking(b));
 
   document.getElementById("booking-count").textContent=
