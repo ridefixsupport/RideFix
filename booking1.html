@@ -7,8 +7,6 @@
 
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://unpkg.com/lucide@latest"></script>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
@@ -53,19 +51,22 @@ select option{background:#111315;color:white}
   border-radius:14px;background:#191b1e;
   border:1px solid #303236
 }
-#map{
-  width:100%;height:300px;border-radius:15px;
-  background:#17191b;z-index:1;overflow:hidden
+#gmap-box{
+  width:100%;height:260px;border-radius:15px;
+  background:#17191b;overflow:hidden;
+  border:1px solid rgba(16,185,129,.25);
+  position:relative
 }
-.leaflet-container{font-family:'Plus Jakarta Sans',sans-serif}
-.leaflet-control-attribution{font-size:9px!important}
-.leaflet-control-zoom a{color:#111!important}
+#google-map-frame{
+  width:100%;height:100%;border:0;display:block
+}
 .map-btn{
   border:1px solid rgba(16,185,129,.3);
   background:#10231e;color:#6ee7b7;
   padding:11px 12px;border-radius:12px;
-  font-size:12px;font-weight:800
+  font-size:12px;font-weight:800;cursor:pointer
 }
+.map-btn:disabled{opacity:.6;cursor:not-allowed}
 #location-status{line-height:1.6}
 
 /* RIDEFIX DARK-NEON FULLSCREEN ZERO-SCROLL CHECKOUT */
@@ -140,7 +141,6 @@ select option{background:#111315;color:white}
   margin-bottom:8px
 }
 
-/* White QR Card inside Dark RideFix UI - Zero Side White Space */
 .rf-qr-card{
   width:auto;
   max-width:226px;
@@ -304,47 +304,41 @@ select option{background:#111315;color:white}
       </p>
     </div>
 
-    <div class="mb-4">
+    <!-- GOOGLE SATELLITE MAP (DEFAULT SATELLITE, NO SATELLITE BUTTON) -->
+    <div class="mb-3">
+      <label class="label">Verify Your Location on Satellite Map</label>
+      <div id="gmap-box">
+        <iframe
+          id="google-map-frame"
+          loading="lazy"
+          referrerpolicy="no-referrer-when-downgrade"
+          src="https://maps.google.com/maps?q=20.5937,78.9629&t=k&z=5&output=embed">
+        </iframe>
+      </div>
+    </div>
+
+    <div class="mb-3">
+      <button type="button" id="location-btn" class="map-btn w-full">
+        <i data-lucide="locate-fixed" width="15" class="inline"></i>
+        Detect My GPS Location
+      </button>
+    </div>
+
+    <p id="location-status" class="text-white/50 text-xs mb-3" role="status">
+      Detecting your GPS location on Satellite Map...
+    </p>
+
+    <!-- SERVICE ADDRESS RIGHT BELOW MAP & BUTTON (AUTO-FILLS FROM GPS) -->
+    <div>
       <label class="label" for="address">Service Address *</label>
       <textarea class="field" id="address" name="address"
         rows="3" maxlength="500"
         placeholder="House number, area, village/city, landmark"
         autocomplete="street-address" required></textarea>
+      <p class="text-white/30 text-[10px] mt-2">
+        Your address fills automatically from GPS. You can also edit or add house/landmark details.
+      </p>
     </div>
-
-    <div class="mb-3">
-      <label class="label">Your Location Map · Satellite</label>
-      <div id="map"></div>
-    </div>
-
-    <div class="flex gap-2 mb-3">
-      <button type="button" id="location-btn" class="map-btn flex-1">
-        <i data-lucide="locate-fixed" width="15" class="inline"></i>
-        Use My GPS
-      </button>
-      <button type="button" id="satellite-btn" class="map-btn">
-        Satellite
-      </button>
-    </div>
-
-    <p id="location-status" class="text-white/50 text-xs mb-3" role="status">
-      Map ready. Tap "Use My GPS" to find your exact location.
-    </p>
-
-    <div class="grid grid-cols-2 gap-3">
-      <div>
-        <label class="label" for="latitude">Latitude</label>
-        <input class="field" id="latitude" readonly placeholder="Not detected">
-      </div>
-      <div>
-        <label class="label" for="longitude">Longitude</label>
-        <input class="field" id="longitude" readonly placeholder="Not detected">
-      </div>
-    </div>
-
-    <p class="text-white/30 text-[10px] mt-2">
-      GPS accuracy is shown in metres. You can drag the map marker to adjust your pickup point.
-    </p>
   </div>
 
   <div class="section">
@@ -416,7 +410,6 @@ select option{background:#111315;color:white}
 <div id="qr-modal">
   <div class="rf-checkout-shell">
 
-    <!-- Top Brand Wordmark Header -->
     <div class="rf-top-bar">
       <div>
         <div class="flex items-center gap-2">
@@ -443,7 +436,6 @@ select option{background:#111315;color:white}
       </div>
     </div>
 
-    <!-- Center QR Stage -->
     <div class="rf-center-stage">
       <div class="rf-amount-pill">
         <span class="text-[11px] font-bold text-white/50 uppercase tracking-wider">Payable</span>
@@ -455,13 +447,11 @@ select option{background:#111315;color:white}
       </div>
     </div>
 
-    <!-- Live Payment Confirmation Strip -->
     <div class="rf-status-strip" id="qr-live-status">
       <span class="rf-spinner"></span>
       <span>Awaiting payment confirmation...</span>
     </div>
 
-    <!-- Bottom UPI Apps Dock (Opens Native Android "Open with" Chooser Directly) -->
     <div class="rf-bottom-dock">
       <div class="flex items-center justify-between">
         <span class="text-[11px] font-extrabold text-white/50 uppercase tracking-wider">
@@ -471,26 +461,22 @@ select option{background:#111315;color:white}
       </div>
 
       <div class="upi-grid">
-        <!-- PhonePe -->
         <a id="btn-phonepe" href="#" class="upi-app-btn">
           <svg width="26" height="26" viewBox="0 0 48 48"><circle cx="24" cy="24" r="24" fill="#5f259f"/><path fill="#fff" d="M31.6 17.5h-4.9l-4.2-6.1c-.4-.6-1.1-.9-1.8-.9h-2.5c-.5 0-.8.5-.5.9l4.4 6.1h-6.7c-.6 0-1 .4-1 1v2.1c0 .6.4 1 1 1h2.4v7.9c0 3.7 2.2 5.8 5.6 5.8 1.5 0 2.9-.4 3.9-1v3.1c0 .6.4 1 1 1h2.3c.6 0 1-.4 1-1V21.6h1.9c.6 0 1-.4 1-1v-2.1c0-.6-.4-1-1-1zm-4.3 12.1c-.8.7-1.9 1.1-3.1 1.1-1.9 0-3-1.1-3-3.1v-6h6.1v8z"/></svg>
           <span>PhonePe</span>
         </a>
 
-        <!-- Google Pay -->
         <a id="btn-gpay" href="#" class="upi-app-btn">
           <svg width="26" height="26" viewBox="0 0 48 48"><circle cx="24" cy="24" r="23" fill="#fff"/><path fill="#4285F4" d="M35.5 24.3c0-.8-.1-1.6-.2-2.3H24v4.5h6.5c-.3 1.5-1.1 2.8-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z"/><path fill="#34A853" d="M24 36c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5h-4v3.1C15.3 33.4 19.3 36 24 36z"/><path fill="#FBBC05" d="M17.3 26.3c-.2-.7-.4-1.5-.4-2.3s.2-1.6.4-2.3v-3.1h-4C12.5 20.2 12 22 12 24s.5 3.8 1.3 5.4l4-3.1z"/><path fill="#EA4335" d="M24 16.7c1.8 0 3.3.6 4.6 1.8l3.4-3.4C29.9 13.1 27.2 12 24 12c-4.7 0-8.7 2.6-10.7 6.6l4 3.1c.9-2.9 3.6-5 6.7-5z"/></svg>
           <span>Google Pay</span>
         </a>
 
-        <!-- Paytm -->
         <a id="btn-paytm" href="#" class="upi-app-btn">
           <svg width="26" height="26" viewBox="0 0 48 48"><rect width="48" height="48" rx="24" fill="#00baf2"/><text x="24" y="28" text-anchor="middle" fill="#fff" font-family="sans-serif" font-weight="900" font-size="11">Paytm</text></svg>
           <span>Paytm</span>
         </a>
       </div>
 
-      <!-- Opens Native Android UPI App Chooser ("Open with") -->
       <a id="pay-upi-apps-btn" href="#" class="all-upi-btn">
         <i data-lucide="smartphone" width="16"></i>
         <span>Other UPI Apps (BHIM / Cred / Amazon)</span>
@@ -542,6 +528,7 @@ const message = $("message");
 const phoneInput = $("phone");
 const locationBtn = $("location-btn");
 const locationStatus = $("location-status");
+const googleMapFrame = $("google-map-frame");
 
 const qrModal = $("qr-modal");
 const qrImageBox = $("qr-image-box");
@@ -551,8 +538,6 @@ const payUpiAppsBtn = $("pay-upi-apps-btn");
 
 let selectedService = {};
 let currentLocation = null;
-let marker = null;
-let accuracyCircle = null;
 let locationRequest = false;
 let addressRequest = 0;
 
@@ -619,77 +604,9 @@ if (/^[6-9]\d{9}$/.test(savedPhone)) {
 
 if (window.lucide) lucide.createIcons();
 
-/* MAP */
-const map = L.map("map", {
-  zoomControl: true,
-  attributionControl: true
-}).setView([20.5937, 78.9629], 5);
-
-const imagery = L.tileLayer(
-  "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-  {
-    maxZoom: 19,
-    attribution: "Tiles &copy; Esri — Source: Esri, Maxar, Earthstar Geographics"
-  }
-).addTo(map);
-
-const labels = L.tileLayer(
-  "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",
-  {
-    maxZoom: 19,
-    attribution: "Labels &copy; Esri",
-    pane: "overlayPane"
-  }
-).addTo(map);
-
-$("satellite-btn").addEventListener("click", () => {
-  if (!map.hasLayer(imagery)) map.addLayer(imagery);
-  if (!map.hasLayer(labels)) map.addLayer(labels);
-  locationStatus.textContent = "Satellite imagery with available place labels is enabled.";
-  setTimeout(() => map.invalidateSize(), 100);
-});
-
-function setMarker(lat, lng, accuracy) {
-  if (marker) map.removeLayer(marker);
-  if (accuracyCircle) map.removeLayer(accuracyCircle);
-
-  marker = L.marker([lat, lng], {
-    draggable: true,
-    title: "Your service location"
-  }).addTo(map);
-
-  marker.bindPopup("Your service location").openPopup();
-
-  if (Number.isFinite(accuracy) && accuracy > 0) {
-    accuracyCircle = L.circle([lat, lng], {
-      radius: accuracy,
-      color: "#10b981",
-      weight: 1,
-      fillColor: "#10b981",
-      fillOpacity: 0.12
-    }).addTo(map);
-  }
-
-  marker.on("dragend", async () => {
-    const point = marker.getLatLng();
-    currentLocation = {
-      latitude: point.lat,
-      longitude: point.lng,
-      accuracy: null,
-      source: "map_pin"
-    };
-
-    $("latitude").value = point.lat.toFixed(7);
-    $("longitude").value = point.lng.toFixed(7);
-
-    if (accuracyCircle) {
-      map.removeLayer(accuracyCircle);
-      accuracyCircle = null;
-    }
-
-    locationStatus.textContent = "Map pin moved. Updating address...";
-    await reverseGeocode(point.lat, point.lng);
-  });
+/* GOOGLE SATELLITE MAP EMBED UPDATER (DEFAULT SATELLITE MODE: t=k) */
+function updateGoogleMapFrame(lat, lng) {
+  googleMapFrame.src = `https://maps.google.com/maps?q=${lat},${lng}&t=k&z=18&output=embed`;
 }
 
 async function reverseGeocode(lat, lng) {
@@ -726,13 +643,13 @@ async function reverseGeocode(lat, lng) {
 
     if (address) {
       $("address").value = address.slice(0, 500);
-      locationStatus.textContent = "Location address updated. Coordinates are saved below.";
+      locationStatus.textContent = "Location pinned & Service Address updated below!";
     } else {
-      locationStatus.textContent = "GPS found, but the address could not be determined. Enter your address manually.";
+      locationStatus.textContent = "GPS pinned on map. Enter your address below.";
     }
   } catch (error) {
     if (requestId === addressRequest) {
-      locationStatus.textContent = "GPS coordinates found, but village/address lookup failed. You can enter the address manually.";
+      locationStatus.textContent = "GPS pinned on map. Please enter your Service Address below.";
     }
   }
 }
@@ -740,42 +657,11 @@ async function reverseGeocode(lat, lng) {
 function finishLocationRequest() {
   locationRequest = false;
   locationBtn.disabled = false;
-  locationBtn.innerHTML = '<i data-lucide="locate-fixed" width="15" class="inline"></i> Use My GPS';
+  locationBtn.innerHTML = '<i data-lucide="locate-fixed" width="15" class="inline"></i> Detect My GPS Location';
   if (window.lucide) lucide.createIcons();
 }
 
-async function askLocationPermissionOnLoad() {
-  if (!window.isSecureContext || !navigator.geolocation) return;
-  try {
-    if (navigator.permissions?.query) {
-      const permission = await navigator.permissions.query({ name: "geolocation" });
-      if (permission.state === "granted") {
-        locationStatus.textContent = 'Location permission already granted. Tap "Use My GPS" to find your location.';
-        return;
-      }
-      if (permission.state === "denied") {
-        locationStatus.textContent = "Location permission is blocked. Allow Location in your browser site settings.";
-        return;
-      }
-    }
-  } catch (error) {}
-
-  navigator.geolocation.getCurrentPosition(
-    () => {
-      locationStatus.textContent = 'Location permission granted. Tap "Use My GPS" to show your location on the map.';
-    },
-    error => {
-      if (error.code === 1) {
-        locationStatus.textContent = "Location permission was not granted. Allow Location access in browser settings.";
-      }
-    },
-    { enableHighAccuracy: true, timeout: 30000, maximumAge: 0 }
-  );
-}
-
-askLocationPermissionOnLoad();
-
-locationBtn.addEventListener("click", () => {
+function detectUserGps() {
   if (locationRequest) return;
   if (!window.isSecureContext) {
     locationStatus.textContent = "GPS requires HTTPS.";
@@ -805,14 +691,10 @@ locationBtn.addEventListener("click", () => {
           source: "gps"
         };
 
-        $("latitude").value = lat.toFixed(7);
-        $("longitude").value = lng.toFixed(7);
+        updateGoogleMapFrame(lat, lng);
 
-        setMarker(lat, lng, accuracy);
-        map.setView([lat, lng], 18, { animate: true });
-
-        const accuracyText = Number.isFinite(accuracy) ? Math.round(accuracy) + " metres" : "unknown";
-        locationStatus.textContent = "GPS detected. Accuracy: ~" + accuracyText + ". Finding address...";
+        const accuracyText = Number.isFinite(accuracy) ? Math.round(accuracy) + "m" : "OK";
+        locationStatus.textContent = "GPS detected (~" + accuracyText + "). Filling Service Address...";
         await reverseGeocode(lat, lng);
       } finally {
         finishLocationRequest();
@@ -822,16 +704,21 @@ locationBtn.addEventListener("click", () => {
       finishLocationRequest();
       const errors = {
         1: "Location permission denied. Allow location access in settings.",
-        2: "GPS location unavailable. Turn on phone Location and try again.",
-        3: "GPS request timed out. Try again outdoors."
+        2: "GPS location unavailable. Turn on phone Location and tap Detect My GPS.",
+        3: "GPS request timed out. Tap Detect My GPS again."
       };
-      locationStatus.textContent = errors[error.code] || "Unable to detect GPS. Enter address manually.";
+      locationStatus.textContent = errors[error.code] || "Unable to detect GPS. Enter address below.";
     },
     { enableHighAccuracy: true, timeout: 30000, maximumAge: 0 }
   );
-});
+}
 
-/* SAVE CONFIRMED BOOKING TO FIREBASE */
+locationBtn.addEventListener("click", detectUserGps);
+
+// Auto detect GPS when page loads
+detectUserGps();
+
+/* SAVE CONFIRMED BOOKING TO FIREBASE (COORDINATES SAVED AUTOMATICALLY) */
 async function confirmAndSaveBooking(paymentId, methodLabel) {
   if (bookingSaved) return;
   bookingSaved = true;
@@ -881,7 +768,7 @@ async function confirmAndSaveBooking(paymentId, methodLabel) {
 
     qrModal.classList.remove("active");
     alert("Booking Confirmed! Payment ID: " + paymentId);
-    window.location.href = "index.html";
+    window.location.href = "bookings.html";
   } catch (err) {
     bookingSaved = false;
     console.error("Firebase save failed:", err);
@@ -893,7 +780,7 @@ async function confirmAndSaveBooking(paymentId, methodLabel) {
   }
 }
 
-/* DECODE UPI LINK FROM RAZORPAY QR IMAGE SO NATIVE ANDROID CHOOSER OPENS DIRECTLY */
+/* DECODE UPI LINK FROM RAZORPAY QR IMAGE */
 function extractUpiFromImageUrl(imageUrl) {
   return new Promise(resolve => {
     if (typeof jsQR === "undefined") {
@@ -935,7 +822,6 @@ function bindNativeUpiChooser(upiUri) {
   if (!upiUri || !upiUri.startsWith("upi://")) return false;
   decodedUpiUri = upiUri;
 
-  // PhonePe, GPay, Paytm get app-specific deep links; Other UPI Apps opens native "Open with" chooser via upi://pay?...
   $("btn-phonepe").href = buildAppDeepLink(upiUri, "phonepe");
   $("btn-gpay").href = buildAppDeepLink(upiUri, "gpay");
   $("btn-paytm").href = buildAppDeepLink(upiUri, "paytm");
@@ -948,7 +834,6 @@ function bindNativeUpiChooser(upiUri) {
   return true;
 }
 
-/* FALLBACK RAZORPAY CHOOSER IF CORS BLOCKS QR DECODING */
 function openRazorpayNativeChooserFallback() {
   if (typeof Razorpay === "undefined") {
     alert("Payment SDK loading, please wait a second.");
@@ -1052,7 +937,6 @@ form.addEventListener("submit", async event => {
     } else if (data.image_url) {
       qrImageBox.innerHTML = `<img src="${data.image_url}" class="rf-full-banner" alt="Razorpay UPI QR">`;
 
-      // Bind fallback first, then upgrade to direct upi://pay link once QR decodes
       const fallbackClick = e => {
         e.preventDefault();
         openRazorpayNativeChooserFallback();
@@ -1091,7 +975,6 @@ form.addEventListener("submit", async event => {
 
     stopTimers();
 
-    // 5:00 Minute Live Countdown Timer
     let secondsLeft = 300;
     const timerEl = $("qr-timer");
     timerEl.textContent = "05:00";
@@ -1112,7 +995,6 @@ form.addEventListener("submit", async event => {
       timerEl.textContent = `${m}:${s}`;
     }, 1000);
 
-    // Poll payment status every 3 seconds
     pollTimer = setInterval(async () => {
       if (!currentQrId || bookingSaved) return;
       try {
@@ -1133,14 +1015,6 @@ form.addEventListener("submit", async event => {
     message.textContent = "QR Error: " + err.message;
     resetButton();
   }
-});
-
-map.whenReady(() => {
-  setTimeout(() => map.invalidateSize(), 200);
-});
-
-window.addEventListener("resize", () => {
-  map.invalidateSize();
 });
 
 /* Music */
