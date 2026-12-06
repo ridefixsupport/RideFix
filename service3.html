@@ -48,7 +48,7 @@
   window.bookService = function() {
     const phone = localStorage.getItem('ridefix_phone');
     if (!phone) { if(confirm("Please login to book this service?")) window.location.href='login2.html'; return; }
-    window.location.href = 'booking.html';
+    window.location.href = 'booking3.html';
   };
   
   document.addEventListener('DOMContentLoaded', loadService);
@@ -433,9 +433,15 @@ img, .hero-image {
   <div class="hero-section">
     <img id="service-image" class="hero-image" src="" alt="Pickup & Drop Service">
     <div class="hero-overlay"></div>
-    <div class="back-btn" onclick="window.history.back()">
-      <i data-lucide="arrow-left" style="width:20px;height:20px;color:white;"></i>
-    </div>
+   
+   
+   
+   <div class="back-btn" onclick="window.location.href='index.html'">
+  <i data-lucide="arrow-left" style="width:20px;height:20px;color:white;"></i>
+</div>
+   
+   
+   
     <div class="logo-badge">
       <h1>Ride<span>Fix</span></h1>
     </div>
