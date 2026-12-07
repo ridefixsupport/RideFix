@@ -7,6 +7,8 @@
 
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://unpkg.com/lucide@latest"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
 <style>
@@ -99,6 +101,34 @@ button{cursor:pointer}
 .filters{grid-template-columns:1fr}
 .booking-grid{grid-template-columns:1fr 1fr;gap:13px}
 .header{padding-top:8px}
+}
+
+/* BILL & OTP COMPLETION MODAL */
+.rf-modal-backdrop{
+  position:fixed;inset:0;z-index:10000;
+  background:rgba(2,6,4,0.88);
+  backdrop-filter:blur(10px);
+  -webkit-backdrop-filter:blur(10px);
+  display:flex;align-items:center;justify-content:center;
+  padding:14px;overflow-y:auto;
+}
+.rf-modal-card{
+  width:100%;max-width:520px;max-height:92vh;overflow-y:auto;
+  background:#0c1310;border:1px solid #234937;border-radius:22px;
+  padding:20px;box-shadow:0 24px 60px rgba(0,0,0,0.75);
+}
+.part-row{
+  display:grid;grid-template-columns:1fr 64px 86px 34px;gap:7px;align-items:center;
+  margin-bottom:8px;
+}
+.part-row input{
+  background:#070c09;border:1px solid #25382e;color:#f4f7f5;
+  border-radius:10px;padding:9px 10px;font-size:12px;width:100%;outline:none;
+}
+.part-row input:focus{border-color:#10b981;}
+@media(max-width:440px){
+  .part-row{grid-template-columns:1fr 56px 76px 32px;gap:5px;}
+  .part-row input{padding:8px 7px;font-size:11px;}
 }
 </style>
 <meta name="turbo-cache-control" content="no-preview"/>
@@ -317,6 +347,71 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   <span class="live-gps-dot"></span>
   <i data-lucide="navigation" width="15"></i>
   <span>LIVE GPS</span>
+</div>
+
+
+<!-- BILL GENERATOR & OTP COMPLETION MODAL -->
+<div id="billOtpModal" class="rf-modal-backdrop hidden">
+  <div class="rf-modal-card">
+    <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #1e3328;padding-bottom:13px;margin-bottom:15px">
+      <div>
+        <div style="font-weight:900;font-size:19px;letter-spacing:-0.4px;color:#fff">Ride<span style="color:#10b981">Fix</span> <span style="font-size:13px;font-weight:700;color:#cbd5e1">Service Invoice</span></div>
+        <div style="font-size:11px;color:#8fa398">Parts bhara, OTP verify kara — Bill direct customer chya History madhe save hoil</div>
+      </div>
+      <button type="button" id="closeBillModalBtn" class="btn" style="padding:7px 10px">✕</button>
+    </div>
+
+    <div style="background:#080d0b;border:1px solid #1d3026;border-radius:14px;padding:12px;margin-bottom:14px;font-size:12px;display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <div><span style="color:#7e9187;font-size:10px;display:block">CUSTOMER</span><strong id="bmCustName">—</strong></div>
+      <div><span style="color:#7e9187;font-size:10px;display:block">CUSTOMER MOBILE</span><strong id="bmCustPhone">—</strong></div>
+      <div><span style="color:#7e9187;font-size:10px;display:block">BIKE / REG NO</span><strong id="bmBikeInfo">—</strong></div>
+      <div><span style="color:#7e9187;font-size:10px;display:block">RIDER (NAME & NO)</span><strong id="bmRiderInfo">—</strong></div>
+    </div>
+
+    <div style="margin-bottom:14px">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+        <span style="font-size:12px;font-weight:800;color:#6ee7b7;text-transform:uppercase;letter-spacing:.5px">Parts & Service Charges</span>
+        <button type="button" id="addPartRowBtn" class="btn btn-primary" style="padding:6px 11px;font-size:11px">+ Add Part</button>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 64px 86px 34px;gap:7px;font-size:10px;color:#7e9187;font-weight:700;padding:0 2px 5px">
+        <span>PART / ITEM NAME</span>
+        <span>QTY</span>
+        <span>PRICE (₹)</span>
+        <span></span>
+      </div>
+      <div id="partsContainer"></div>
+    </div>
+
+    <div style="background:#080d0b;border:1px solid #1d3026;border-radius:14px;padding:12px;margin-bottom:14px">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px">
+        <span style="font-size:12px;color:#9eb0a6">Service / Labour Charge (₹)</span>
+        <input id="bmLabourCharge" type="number" min="0" value="0" style="width:110px;background:#0c1410;border:1px solid #283c32;color:#fff;border-radius:9px;padding:7px 10px;font-size:13px;font-weight:700;text-align:right">
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;border-top:1px dashed #23382d;padding-top:9px">
+        <span style="font-size:14px;font-weight:800;color:#fff">TOTAL AMOUNT PAID</span>
+        <span id="bmTotalAmount" style="font-size:20px;font-weight:800;color:#10b981">₹0</span>
+      </div>
+    </div>
+
+    <div style="background:#10241b;border:1.5px solid #10b981;border-radius:14px;padding:13px;margin-bottom:15px">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+        <label for="bmOtpInput" style="font-size:12px;font-weight:800;color:#6ee7b7">CUSTOMER COMPLETION OTP *</label>
+        <span id="bmOtpLiveStatus" style="font-size:10px;font-weight:700;color:#6ee7b7">OTP Generated ✓</span>
+      </div>
+      <input id="bmOtpInput" type="tel" maxlength="6" inputmode="numeric" placeholder="Enter 6-digit OTP"
+        style="width:100%;background:#060c09;border:1px solid #2b5943;color:#10b981;border-radius:11px;padding:12px;font-size:18px;font-weight:800;letter-spacing:6px;text-align:center;outline:none">
+      <p style="font-size:11px;color:#9cb3a7;margin:7px 0 0;line-height:1.4">
+        Customer chya app madhe (Home / Bookings / History kontyahihi tab var) 6-digit OTP pop-up disel.
+      </p>
+    </div>
+
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button type="button" id="cancelBillModalBtn" class="btn" style="flex:1">Cancel</button>
+      <button type="button" id="submitBillAndOtpBtn" class="btn btn-primary" style="flex:2;padding:13px">
+        <i data-lucide="check-circle-2" width="16"></i> Verify OTP & Send Bill to Customer
+      </button>
+    </div>
+  </div>
 </div>
 
 <script type="module">
@@ -572,9 +667,27 @@ function getService(b) {
   return field(b,["serviceName","service","serviceType","category"],"Bike Service");
 }
 function matchesRider(b) {
-  const assignedId = String(b.assignedRiderId || "").replace(/\D/g,"");
-  const assignedPhone = String(b.assignedRiderPhone || "").replace(/\D/g,"");
-  return assignedId === phone || assignedPhone === phone;
+  if (!b || typeof b !== "object") return false;
+  const riderObj = b.rider || b.assignedRider || b.agent || {};
+  const myRiderNumber = normal(riderData?.riderNumber || "");
+
+  const phoneCandidates = [
+    b.assignedRiderPhone, b.riderPhone, b.riderMobile, b.agentPhone, b.mechanicPhone,
+    b.assignedRiderId, b.riderId, b.agentId,
+    riderObj.phone, riderObj.mobile, riderObj.phoneNumber, riderObj.id
+  ].map(v => String(v ?? "").replace(/\D/g, "").slice(-10)).filter(Boolean);
+
+  if (phone && phoneCandidates.includes(phone)) return true;
+
+  if (myRiderNumber) {
+    const idCandidates = [
+      b.assignedRiderId, b.riderId, b.riderNumber, b.assignedRiderNumber, b.agentId,
+      riderObj.riderNumber, riderObj.id
+    ].map(v => normal(v)).filter(Boolean);
+    if (idCandidates.includes(myRiderNumber)) return true;
+  }
+
+  return false;
 }
 function getDateText(value) {
   if (!value) return "Not provided";
@@ -828,93 +941,7 @@ async function updateJobStatus(bookingId,newStatus) {
     return;
   }
 
-  if (!confirm("Request the customer's completion OTP? The job will remain incomplete until verified.")) return;
-
-  busyBookings.add(item.path);
-  renderBookings();
-
-  try {
-    await update(bookingRef,{
-      completionRequested:true,
-      completionOtpStatus:"pending",
-      completionRequestedAt:Date.now(),
-      completionRequestedBy:phone
-    });
-
-    const enteredOtp = prompt(
-      "Ask the customer to open the RideFix booking page. Enter the OTP shown to the customer:"
-    );
-
-    if (enteredOtp === null || !enteredOtp.trim()) {
-      alert("OTP verification cancelled. Job remains incomplete.");
-      return;
-    }
-
-    const latestSnapshot = await get(bookingRef);
-    if (!latestSnapshot.exists()) {
-      alert("Booking not found in Firebase.");
-      return;
-    }
-
-    const latest = latestSnapshot.val() || {};
-    const savedOtp = latest.completionOtp ??
-      latest.completionOTP ??
-      latest.serviceOtp ??
-      latest.otp ??
-      "";
-
-    if (!latest.completionRequested) {
-      alert("Completion request missing. Please refresh and try again.");
-      return;
-    }
-
-    if (!String(savedOtp).trim()) {
-      alert("Customer OTP is not available. The customer booking page must first be updated to generate and display it. Job was not completed.");
-      return;
-    }
-
-    if (String(enteredOtp).trim() !== String(savedOtp).trim()) {
-      alert("Incorrect OTP. Job remains incomplete.");
-      return;
-    }
-
-    const verifySnapshot = await get(bookingRef);
-    if (!verifySnapshot.exists()) throw new Error("Booking disappeared.");
-
-    const verifyData = verifySnapshot.val() || {};
-    if (!matchesRider(verifyData)) {
-      throw new Error("Rider assignment changed.");
-    }
-
-    if (getBookingStatus(verifyData) === "completed") {
-      alert("This job is already completed.");
-      return;
-    }
-
-    const completedAt = Date.now();
-
-    await update(bookingRef,{
-      status:"completed",
-      bookingStatus:"completed",
-      riderStatus:"completed",
-      completionOtpStatus:"verified",
-      completionVerifiedAt:completedAt,
-      completedAt,
-      riderStatusUpdatedAt:completedAt,
-      riderStatusUpdatedBy:phone
-    });
-
-    stopRiderLocationTracking();
-    $("statusFilter").value = "completed";
-    alert("OTP verified. Job marked as completed.");
-
-  } catch(error) {
-    console.error("Completion failed:",error);
-    alert("Could not complete the job. Check your internet connection and Firebase Database rules.");
-  } finally {
-    busyBookings.delete(item.path);
-    renderBookings();
-  }
+  openBillAndOtpModal(item);
 }
 
 $("bookingList").addEventListener("click",event => {
@@ -1002,6 +1029,484 @@ window.addEventListener("pagehide",() => {
   if (unsubscribeBookings) {
     unsubscribeBookings();
     unsubscribeBookings = null;
+  }
+});
+
+
+/* BILL GENERATOR, DIRECT OTP GENERATION & HISTORY PDF SYNC */
+
+let activeModalItem = null;
+
+function cleanDigits(val) {
+  return String(val ?? "").replace(/\D/g, "");
+}
+
+function addPartRow(name = "", qty = 1, price = "") {
+  const container = $("partsContainer");
+  const row = document.createElement("div");
+  row.className = "part-row";
+  row.innerHTML = `
+    <input type="text" class="part-name" placeholder="e.g. Castrol Oil / Brake Pad" value="${escapeHTML(name)}">
+    <input type="number" class="part-qty" min="1" value="${qty}">
+    <input type="number" class="part-price" min="0" step="1" placeholder="0" value="${price}">
+    <button type="button" class="btn btn-danger remove-part-btn" style="padding:8px 0;width:100%">✕</button>
+  `;
+  container.appendChild(row);
+  row.querySelector(".part-qty").addEventListener("input", recalculateBillTotal);
+  row.querySelector(".part-price").addEventListener("input", recalculateBillTotal);
+  row.querySelector(".remove-part-btn").addEventListener("click", () => {
+    row.remove();
+    recalculateBillTotal();
+  });
+  recalculateBillTotal();
+}
+
+function getBillItems() {
+  const rows = [...document.querySelectorAll("#partsContainer .part-row")];
+  const items = [];
+  rows.forEach(row => {
+    const name = row.querySelector(".part-name").value.trim();
+    const qty = Math.max(1, Number(row.querySelector(".part-qty").value) || 1);
+    const unitPrice = Math.max(0, Number(row.querySelector(".part-price").value) || 0);
+    if (name || unitPrice > 0) {
+      items.push({
+        name: name || "Spare Part",
+        qty,
+        unitPrice,
+        total: qty * unitPrice
+      });
+    }
+  });
+  return items;
+}
+
+function recalculateBillTotal() {
+  const items = getBillItems();
+  const partsSum = items.reduce((acc, it) => acc + it.total, 0);
+  const labour = Math.max(0, Number($("bmLabourCharge").value) || 0);
+  const grandTotal = partsSum + labour;
+  $("bmTotalAmount").textContent = "₹" + grandTotal;
+  return { items, partsSum, labour, grandTotal };
+}
+
+function closeBillAndOtpModal() {
+  activeModalItem = null;
+  $("billOtpModal").classList.add("hidden");
+}
+
+async function openBillAndOtpModal(item) {
+  activeModalItem = item;
+  const b = item.data;
+  const bookingRef = ref(rtdb, item.path);
+
+  const custName = getCustomerName(b);
+  const custPhone = getCustomerPhone(b) || "Not provided";
+  const bikeModel = field(b, ["bikeModel", "vehicleModel", "bike", "vehicle"], "Bike");
+  const regNo = field(b, ["registrationNumber", "vehicleNumber", "bikeNumber", "registration"], "");
+  const rName = (riderData && riderData.name) ? riderData.name : "RideFix Rider";
+
+  $("bmCustName").textContent = custName;
+  $("bmCustPhone").textContent = custPhone;
+  $("bmBikeInfo").textContent = regNo ? `${bikeModel} (${regNo})` : bikeModel;
+  $("bmRiderInfo").textContent = `${rName} (+91 ${phone})`;
+
+  $("partsContainer").innerHTML = "";
+  addPartRow("", 1, "");
+  $("bmLabourCharge").value = "0";
+  $("bmOtpInput").value = "";
+  $("bmOtpLiveStatus").textContent = "Generating OTP...";
+  $("bmOtpLiveStatus").style.color = "#fcd34d";
+  recalculateBillTotal();
+
+  $("billOtpModal").classList.remove("hidden");
+  lucide.createIcons();
+
+  // Generate OTP directly in Firebase if not already generated — so customer sees OTP EVEN IF they are not on bookings.html!
+  try {
+    const tx = await runTransaction(bookingRef, current => {
+      if (!current || typeof current !== "object") return;
+      const existingOtp = cleanDigits(current.completionOtp ?? current.completionOTP ?? current.serviceOtp ?? current.otp ?? "");
+      const otpToUse = existingOtp.length >= 4 ? existingOtp : String(Math.floor(100000 + Math.random() * 900000));
+      return {
+        ...current,
+        completionRequested: true,
+        completionOtp: otpToUse,
+        completionOtpStatus: "pending",
+        completionRequestedAt: current.completionRequestedAt || Date.now(),
+        completionOtpGeneratedAt: current.completionOtpGeneratedAt || Date.now(),
+        completionRequestedBy: phone
+      };
+    }, { applyLocally: false });
+
+    if (tx.committed) {
+      $("bmOtpLiveStatus").textContent = "OTP Sent to Customer ✓";
+      $("bmOtpLiveStatus").style.color = "#6ee7b7";
+    }
+  } catch (err) {
+    console.error("Failed to generate OTP:", err);
+    $("bmOtpLiveStatus").textContent = "OTP Request Error";
+    $("bmOtpLiveStatus").style.color = "#fca5a5";
+  }
+}
+
+function generateRideFixBillPdf(billPayload) {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+
+  // Clean White Page & Outer Frame
+  doc.setFillColor(255, 255, 255);
+  doc.rect(0, 0, 210, 297, "F");
+  doc.setDrawColor(220, 228, 224);
+  doc.setLineWidth(0.45);
+  doc.roundedRect(10, 10, 190, 277, 4, 4, "S");
+
+  // Top Emerald Accent Strip
+  doc.setFillColor(16, 185, 129);
+  doc.rect(10, 10, 190, 3.5, "F");
+
+  // Clean Dark Header Banner (Pure RideFix Wordmark — no RF box logo, no web URL)
+  doc.setFillColor(10, 15, 13);
+  doc.rect(10, 13.5, 190, 36, "F");
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(28);
+  doc.setTextColor(255, 255, 255);
+  doc.text("Ride", 18, 32);
+  doc.setTextColor(16, 185, 129);
+  doc.text("Fix", 39.5, 32);
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(8.5);
+  doc.setTextColor(167, 243, 208);
+  doc.text("PREMIUM DOORSTEP VEHICLE CARE", 18, 38.5);
+
+  // Right Side: SERVICE INVOICE Badge & Details
+  doc.setFillColor(18, 44, 34);
+  doc.setDrawColor(16, 185, 129);
+  doc.setLineWidth(0.4);
+  doc.roundedRect(142, 18.5, 50, 8.5, 2.5, 2.5, "FD");
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(10.5);
+  doc.setTextColor(52, 211, 153);
+  doc.text("SERVICE INVOICE", 167, 24.1, { align: "center" });
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(9);
+  doc.setTextColor(255, 255, 255);
+  doc.text(`Invoice No: ${billPayload.invoiceNo}`, 192, 33.5, { align: "right" });
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(8.5);
+  doc.setTextColor(203, 213, 225);
+  doc.text(`Date: ${billPayload.dateStr}`, 192, 39, { align: "right" });
+  doc.text(`Booking ID: ${String(billPayload.bookingId).slice(0, 18)}`, 192, 44.2, { align: "right" });
+
+  // Customer & Rider Details Cards
+  doc.setFillColor(248, 251, 250);
+  doc.setDrawColor(214, 226, 220);
+  doc.setLineWidth(0.35);
+  doc.roundedRect(16, 56, 86, 43, 3, 3, "FD");
+
+  doc.setFillColor(232, 248, 241);
+  doc.roundedRect(16, 56, 86, 8, 3, 3, "F");
+  doc.rect(16, 61, 86, 3, "F");
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(8.2);
+  doc.setTextColor(4, 120, 87);
+  doc.text("CUSTOMER DETAILS", 20, 61.3);
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(10.5);
+  doc.setTextColor(15, 23, 42);
+  doc.text(String(billPayload.customerName || "Customer").slice(0, 30), 20, 70.5);
+
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(9);
+  doc.setTextColor(51, 65, 85);
+  doc.text(`Mobile: ${billPayload.customerPhone}`, 20, 77);
+  doc.text(`Vehicle: ${String(billPayload.bikeInfo).slice(0, 32)}`, 20, 83.5);
+  doc.text(`Service: ${String(billPayload.serviceName).slice(0, 32)}`, 20, 90);
+
+  doc.setFillColor(248, 251, 250);
+  doc.setDrawColor(214, 226, 220);
+  doc.roundedRect(108, 56, 86, 43, 3, 3, "FD");
+
+  doc.setFillColor(232, 248, 241);
+  doc.roundedRect(108, 56, 86, 8, 3, 3, "F");
+  doc.rect(108, 61, 86, 3, "F");
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(8.2);
+  doc.setTextColor(4, 120, 87);
+  doc.text("ASSIGNED RIDER DETAILS", 112, 61.3);
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(10.5);
+  doc.setTextColor(15, 23, 42);
+  doc.text(String(billPayload.riderName || "RideFix Rider").slice(0, 30), 112, 70.5);
+
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(9);
+  doc.setTextColor(51, 65, 85);
+  doc.text(`Rider Mobile: +91 ${billPayload.riderPhone}`, 112, 77);
+  doc.text(`Rider ID: ${billPayload.riderId}`, 112, 83.5);
+  doc.setTextColor(5, 150, 105);
+  doc.setFont("helvetica", "bold");
+  doc.text("Status: OTP Verified & Completed", 112, 90);
+
+  // Parts & Service Table
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(9.5);
+  doc.setTextColor(15, 23, 42);
+  doc.text("PARTS & SERVICE CHARGES", 16, 108);
+
+  const tableRows = billPayload.items.map((it, idx) => [
+    String(idx + 1).padStart(2, "0"),
+    it.name,
+    String(it.qty),
+    `Rs. ${it.unitPrice.toFixed(2)}`,
+    `Rs. ${it.total.toFixed(2)}`
+  ]);
+
+  if (billPayload.labour > 0) {
+    tableRows.push([
+      String(tableRows.length + 1).padStart(2, "0"),
+      "Service & Labour Charges",
+      "1",
+      `Rs. ${billPayload.labour.toFixed(2)}`,
+      `Rs. ${billPayload.labour.toFixed(2)}`
+    ]);
+  }
+
+  if (tableRows.length === 0) {
+    tableRows.push(["01", billPayload.serviceName, "1", "Rs. 0.00", "Rs. 0.00"]);
+  }
+
+  doc.autoTable({
+    startY: 111,
+    head: [["#", "PART / SERVICE DESCRIPTION", "QTY", "RATE", "AMOUNT"]],
+    body: tableRows,
+    theme: "grid",
+    headStyles: {
+      fillColor: [10, 15, 13],
+      textColor: [52, 211, 153],
+      fontStyle: "bold",
+      fontSize: 8.8,
+      cellPadding: 3.4
+    },
+    bodyStyles: {
+      fontSize: 9.2,
+      textColor: [30, 41, 59],
+      lineColor: [222, 232, 227],
+      cellPadding: 3.4
+    },
+    alternateRowStyles: {
+      fillColor: [247, 251, 249]
+    },
+    columnStyles: {
+      0: { cellWidth: 13, halign: "center", fontStyle: "bold" },
+      1: { cellWidth: 87 },
+      2: { cellWidth: 18, halign: "center" },
+      3: { cellWidth: 29, halign: "right" },
+      4: { cellWidth: 31, halign: "right", fontStyle: "bold" }
+    },
+    margin: { left: 16, right: 16 }
+  });
+
+  const finalY = (doc.lastAutoTable ? doc.lastAutoTable.finalY : 150) + 10;
+
+  // Circular Double-Border Stamp Seal: PAYMENT RECEIVED
+  const stampX = 48;
+  const stampY = finalY + 19;
+  doc.setDrawColor(5, 150, 105);
+  doc.setFillColor(236, 253, 245);
+  doc.setLineWidth(0.9);
+  doc.circle(stampX, stampY, 17, "FD");
+  doc.setLineWidth(0.35);
+  doc.circle(stampX, stampY, 14.8, "S");
+
+  doc.setFillColor(5, 150, 105);
+  doc.rect(stampX - 15.2, stampY - 3.6, 30.4, 7.2, "F");
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(6.6);
+  doc.setTextColor(255, 255, 255);
+  doc.text("PAYMENT RECEIVED", stampX, stampY + 1.1, { align: "center" });
+
+  doc.setFontSize(5.8);
+  doc.setTextColor(4, 120, 87);
+  doc.text("RIDEFIX VERIFIED", stampX, stampY - 6.5, { align: "center" });
+  doc.text("OTP CONFIRMED", stampX, stampY + 8.5, { align: "center" });
+
+  // Financial Summary Box
+  const partsSubtotal = billPayload.items.reduce((s, it) => s + it.total, 0);
+  doc.setFillColor(248, 251, 250);
+  doc.setDrawColor(214, 226, 220);
+  doc.setLineWidth(0.35);
+  doc.roundedRect(108, finalY, 86, 36, 3, 3, "FD");
+
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(9);
+  doc.setTextColor(71, 85, 105);
+  doc.text("Parts Subtotal:", 114, finalY + 8);
+  doc.text(`Rs. ${partsSubtotal.toFixed(2)}`, 188, finalY + 8, { align: "right" });
+
+  doc.text("Service / Labour:", 114, finalY + 15);
+  doc.text(`Rs. ${billPayload.labour.toFixed(2)}`, 188, finalY + 15, { align: "right" });
+
+  doc.setFillColor(10, 15, 13);
+  doc.roundedRect(108, finalY + 20, 86, 16, 2.5, 2.5, "F");
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(9.5);
+  doc.setTextColor(52, 211, 153);
+  doc.text("TOTAL AMOUNT PAID", 114, finalY + 30);
+  doc.setFontSize(13.5);
+  doc.setTextColor(255, 255, 255);
+  doc.text(`Rs. ${billPayload.grandTotal.toFixed(2)}`, 188, finalY + 30.2, { align: "right" });
+
+  // Bottom Footer (No Website URL)
+  doc.setDrawColor(220, 228, 224);
+  doc.line(16, 264, 194, 264);
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(8.8);
+  doc.setTextColor(15, 23, 42);
+  doc.text("Thank you for choosing RideFix!", 16, 271);
+
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(8);
+  doc.setTextColor(100, 116, 139);
+  doc.text("Digitally generated Service Invoice verified via customer OTP.", 16, 276.5);
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(8.5);
+  doc.setTextColor(5, 150, 105);
+  doc.text("AUTHORIZED BY RIDEFIX", 194, 271, { align: "right" });
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(8);
+  doc.setTextColor(100, 116, 139);
+  doc.text(`Rider: ${billPayload.riderName}`, 194, 276.5, { align: "right" });
+
+  const fileName = `RideFix_Bill_${billPayload.invoiceNo}.pdf`;
+  const pdfDataUri = doc.output("datauristring");
+  doc.save(fileName);
+  return { doc, fileName, pdfDataUri };
+}
+
+$("addPartRowBtn").addEventListener("click", () => addPartRow("", 1, ""));
+$("bmLabourCharge").addEventListener("input", recalculateBillTotal);
+$("closeBillModalBtn").addEventListener("click", closeBillAndOtpModal);
+$("cancelBillModalBtn").addEventListener("click", closeBillAndOtpModal);
+
+$("submitBillAndOtpBtn").addEventListener("click", async () => {
+  if (!activeModalItem) return;
+  const item = activeModalItem;
+  const bookingRef = ref(rtdb, item.path);
+
+  const enteredOtp = cleanDigits($("bmOtpInput").value);
+  if (!enteredOtp || enteredOtp.length < 4) {
+    alert("Krupaya customer chya app madhla Completion OTP taka.");
+    $("bmOtpInput").focus();
+    return;
+  }
+
+  const submitBtn = $("submitBillAndOtpBtn");
+  submitBtn.disabled = true;
+  submitBtn.textContent = "Verifying OTP & Saving Bill...";
+
+  try {
+    const latestSnapshot = await get(bookingRef);
+    if (!latestSnapshot.exists()) {
+      alert("Booking not found in Firebase.");
+      return;
+    }
+
+    const latest = latestSnapshot.val() || {};
+    const savedOtp = cleanDigits(
+      latest.completionOtp ?? latest.completionOTP ?? latest.serviceOtp ?? latest.otp ?? ""
+    );
+
+    if (!savedOtp || enteredOtp !== savedOtp) {
+      alert("Chukicha OTP! Krupaya customer chya screen varil barobar OTP taka.");
+      return;
+    }
+
+    const { items, partsSum, labour, grandTotal } = recalculateBillTotal();
+    const completedAt = Date.now();
+    const invoiceNo = "RF-" + String(completedAt).slice(-6);
+    const dateStr = new Date(completedAt).toLocaleString("en-IN", {
+      day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit"
+    });
+
+    const custName = getCustomerName(latest);
+    const rawCustPhone = getCustomerPhone(latest);
+    const cust10 = cleanDigits(rawCustPhone).slice(-10);
+    const bikeModel = field(latest, ["bikeModel", "vehicleModel", "bike", "vehicle"], "Bike");
+    const regNo = field(latest, ["registrationNumber", "vehicleNumber", "bikeNumber", "registration"], "");
+    const bikeInfo = regNo ? `${bikeModel} (${regNo})` : bikeModel;
+    const serviceName = getService(latest);
+    const riderName = (riderData && riderData.name) ? riderData.name : "RideFix Rider";
+    const riderId = (riderData && riderData.riderNumber) ? riderData.riderNumber : "RF-PARTNER";
+    const bookingId = field(latest, ["bookingId", "id"], item.id);
+
+    const { fileName, pdfDataUri } = generateRideFixBillPdf({
+      invoiceNo,
+      dateStr,
+      customerName: custName,
+      customerPhone: cust10 ? `+91 ${cust10}` : rawCustPhone,
+      bikeInfo,
+      serviceName,
+      riderName,
+      riderPhone: phone,
+      riderId,
+      bookingId,
+      items,
+      labour,
+      grandTotal
+    });
+
+    const billRecord = {
+      invoiceNo,
+      fileName,
+      dateStr,
+      customerName: custName,
+      customerPhone: cust10 ? `+91 ${cust10}` : rawCustPhone,
+      bikeInfo,
+      serviceName,
+      bookingId,
+      items,
+      partsTotal: partsSum,
+      labourCharge: labour,
+      totalPaid: grandTotal,
+      riderName,
+      riderPhone: phone,
+      riderId,
+      pdfDataUri,
+      generatedAt: completedAt
+    };
+
+    await update(bookingRef, {
+      status: "completed",
+      bookingStatus: "completed",
+      riderStatus: "completed",
+      completionOtpStatus: "verified",
+      completionVerifiedAt: completedAt,
+      completedAt,
+      riderStatusUpdatedAt: completedAt,
+      riderStatusUpdatedBy: phone,
+      finalBill: billRecord,
+      finalAmountPaid: grandTotal
+    });
+
+    stopRiderLocationTracking();
+    closeBillAndOtpModal();
+    $("statusFilter").value = "completed";
+    showNotice(`OTP Verified! Service Invoice (${invoiceNo}) customer chya History tab madhe pathavli aahe.`);
+  } catch (error) {
+    console.error("Completion & Bill save failed:", error);
+    alert("Error completing order: " + (error.message || "Check internet & Firebase rules."));
+  } finally {
+    submitBtn.disabled = false;
+    submitBtn.innerHTML = '<i data-lucide="check-circle-2" width="16"></i> Verify OTP & Send Bill to Customer';
+    lucide.createIcons();
+    renderBookings();
   }
 });
 
