@@ -79,10 +79,12 @@ html, body {
 }
 
 #main-content {
-    animation: pageZoomIn 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
     transform-origin: center top;
     transition: all 0.5s cubic-bezier(0.2, 1, 0.2, 1);
     background-color: black;
+}
+#main-content.rf-first-zoom {
+    animation: pageZoomIn 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 #floating-search-results {
@@ -518,7 +520,7 @@ window.renderServices = function(services) {
         const imgPriority = index < 3 ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"';
 
         grid.innerHTML += `
-        <div style="animation: reveal 0.45s cubic-bezier(0,0.5,0.5,1) ${index * 0.04}s forwards; opacity:0; height: 45vw; max-height: 220px;"
+        <div style="height: 45vw; max-height: 220px;"
         class="relative w-full rounded-[2rem] overflow-hidden active:scale-[0.98] transition-all shadow-md service-box">
             ${popularBadge}
             <img src="${image}" class="w-full h-full object-cover" ${imgPriority}>
@@ -879,6 +881,27 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   } else {
     tagTabLinks();
     setupSystemBackGuard();
+  }
+})();
+</script>
+<script>
+(function() {
+  var key = "rf_index_first_zoom_done";
+  var alreadyDone = false;
+  try { alreadyDone = localStorage.getItem(key) === "1"; } catch (e) {}
+  if (!alreadyDone) {
+    try { localStorage.setItem(key, "1"); } catch (e) {}
+    function applyFirstZoom() {
+      var el = document.getElementById("main-content");
+      if (el && !el.classList.contains("rf-first-zoom")) {
+        el.classList.add("rf-first-zoom");
+      }
+    }
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", applyFirstZoom);
+    } else {
+      applyFirstZoom();
+    }
   }
 })();
 </script>
