@@ -3,15 +3,54 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+<meta name="turbo-cache-control" content="no-preview"/>
 <title>RideFix Premium Service</title>
 
-<script src="https://cdn.tailwindcss.com"></script>
+<!-- Preconnect to Firebase & CDNs for faster initial connection -->
+<link rel="preconnect" href="https://firestore.googleapis.com"/>
+<link rel="preconnect" href="https://firebasestorage.googleapis.com"/>
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin/>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+
+<script src="https://cdn.jsdelivr.net/npm/@hotwired/turbo@8.0.4/dist/turbo.es2017-umd.js"></script>
+<script src="https://cdn.tailwindcss.com" data-turbo-track="reload"></script>
+<script>
+(function checkTw() {
+  if (document.querySelector('style[data-tailwindcss]') || document.styleSheets.length > 2) {
+    document.documentElement.classList.add('tw-ready');
+  } else {
+    requestAnimationFrame(checkTw);
+  }
+  setTimeout(function() {
+    document.documentElement.classList.add('tw-ready');
+  }, 400);
+})();
+document.addEventListener('turbo:load', function() {
+  document.documentElement.classList.add('tw-ready');
+});
+</script>
 <script src="https://unpkg.com/lucide@latest"></script>
 
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet"/>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css"/>
 
 <style>
+/* Prevent Flash of Unstyled Content (FOUC) while Tailwind CDN compiles */
+body {
+    background-color: #000 !important;
+}
+body > div.max-w-\[450px\],
+body > div.locked-bottom-nav {
+    opacity: 0;
+    transition: opacity 0.18s ease-out;
+}
+html.tw-ready body > div.max-w-\[450px\],
+html.tw-ready body > div.locked-bottom-nav {
+    opacity: 1;
+}
+
 @keyframes pageZoomIn {
   from {
     opacity: 0;
@@ -200,10 +239,101 @@ html, body {
     transform: none !important;
     padding-bottom: calc(16px + env(safe-area-inset-bottom));
 }
+
+.offer-home-card {
+  display: flex;
+  align-items: stretch;
+  gap: 13px;
+  min-height: 145px;
+  padding: 11px;
+  background: linear-gradient(135deg, #fff 0%, #f1f3f2 100%);
+  border: 1.5px solid #10b981;
+  border-radius: 23px;
+  box-shadow:
+    0 6px 18px rgba(0, 0, 0, 0.10),
+    inset 0 0 12px rgba(0, 0, 0, 0.07);
+  overflow: hidden;
+  position: relative;
+}
+
+.offer-home-image {
+  width: 118px;
+  min-width: 118px;
+  height: 128px;
+  object-fit: cover;
+  border-radius: 16px;
+  background: #111;
+  border: 1px solid rgba(0, 0, 0, 0.25);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+}
+
+.offer-home-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 5px;
+  background: linear-gradient(
+    90deg,
+    rgba(0, 0, 0, 0.025),
+    rgba(0, 0, 0, 0.09)
+  );
+  border-radius: 12px;
+}
+
+.offer-home-name {
+  color: #111827;
+  font-size: 14px;
+  line-height: 1.4;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.offer-home-price {
+  font-size: 21px;
+  font-weight: 900;
+  color: #047857;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.08);
+}
+
+.offer-home-tag {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: #047857;
+  background: #d1fae5;
+  border: 1px solid rgba(5, 150, 105, 0.3);
+  border-radius: 20px;
+  padding: 5px 8px;
+}
+
+@media (max-width: 360px) {
+  .offer-home-image {
+    width: 98px;
+    min-width: 98px;
+    height: 116px;
+  }
+
+  .offer-home-card {
+    gap: 10px;
+    padding: 9px;
+  }
+
+  .offer-home-name {
+    font-size: 12px;
+  }
+
+  .offer-home-price {
+    font-size: 18px;
+  }
+}
 </style>
 
 <script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/9.17.1/firebase-app.js";
+import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/9.17.1/firebase-app.js";
 import {
     getFirestore,
     collection,
@@ -223,15 +353,34 @@ const firebaseConfig = {
     measurementId: "G-EMCTJE6773"
 };
 
-const app = initializeApp(firebaseConfig);
+const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApps()[0];
 const db = getFirestore(app);
+
 let swiperInstance = null;
 let retryTimeout = null;
 let hasFirstLocation = false;
+let allServices = [];
+let unsubBanners = null;
+let unsubServices = null;
+let unsubOffers = null;
+
+// Cache Keys
+const CACHE_BANNERS = "rf_cache_banners_v1";
+const CACHE_SERVICES = "rf_cache_services_v1";
+const CACHE_OFFERS = "rf_cache_offers_v1";
+const CACHE_LOCATION = "rf_cache_location_v1";
 
 window.updateLocation = function(){
     const locText = document.getElementById("location-display");
     const accuracyText = document.getElementById("accuracy-display");
+    if(!locText || !accuracyText) return;
+
+    // Show cached location immediately on first run
+    const cachedLoc = localStorage.getItem(CACHE_LOCATION);
+    if (!hasFirstLocation && cachedLoc) {
+        locText.innerText = cachedLoc;
+        accuracyText.innerText = "Updating GPS...";
+    }
 
     if(!navigator.geolocation){
         locText.innerText = "GPS Not Supported";
@@ -240,7 +389,7 @@ window.updateLocation = function(){
 
     if(retryTimeout) clearTimeout(retryTimeout);
 
-    if(!hasFirstLocation) {
+    if(!hasFirstLocation && !cachedLoc) {
         locText.innerText = "Searching... ";
         accuracyText.innerText = "Connecting to GPS...";
     }
@@ -265,23 +414,31 @@ window.updateLocation = function(){
                     a.state
                 ].filter(Boolean).join(", ");
 
-                locText.innerText = address || "Your Location";
-                accuracyText.innerText = `${Math.round(accuracy)}m • ${accuracy <= 20 ? 'Very Accurate' : 'Good Signal'}`;
+                const finalAddress = address || "Your Location";
+                localStorage.setItem(CACHE_LOCATION, finalAddress);
+
+                if(document.getElementById("location-display")) {
+                    document.getElementById("location-display").innerText = finalAddress;
+                    document.getElementById("accuracy-display").innerText = `${Math.round(accuracy)}m • ${accuracy <= 20 ? 'Very Accurate' : 'Good Signal'}`;
+                }
 
                 hasFirstLocation = true;
                 retryTimeout = setTimeout(window.updateLocation, 5000);
 
             }catch(err){
-                accuracyText.innerText = "Syncing network...";
+                if(document.getElementById("accuracy-display")) {
+                    document.getElementById("accuracy-display").innerText = "Syncing network...";
+                }
                 retryTimeout = setTimeout(window.updateLocation, 5000);
             }
         },
         (err)=>{
+            if(!document.getElementById("location-display")) return;
             if(err.code === 1) {
-                locText.innerText = "Access Denied";
-                accuracyText.innerText = "Please allow GPS permission.";
+                document.getElementById("location-display").innerText = "Access Denied";
+                document.getElementById("accuracy-display").innerText = "Please allow GPS permission.";
             } else {
-                accuracyText.innerText = "Signal weak. Reconnecting...";
+                document.getElementById("accuracy-display").innerText = "Signal weak. Reconnecting...";
                 retryTimeout = setTimeout(window.updateLocation, 5000);
             }
         },
@@ -289,18 +446,18 @@ window.updateLocation = function(){
     );
 };
 
-// PREMIUM BANNERS
-onSnapshot(collection(db,"banners"),(snap)=>{
+function renderBanners(bannersList) {
     const wrapper = document.getElementById("banner-wrapper");
     if(!wrapper) return;
     wrapper.innerHTML = "";
     let slideCount = 0;
 
-    if(!snap.empty){
-        snap.forEach(doc=>{
+    if(bannersList && bannersList.length > 0){
+        bannersList.forEach((b, idx) => {
+            const loadingAttr = idx < 2 ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"';
             wrapper.innerHTML += `
             <div class="swiper-slide relative">
-                <img src="${doc.data().image}">
+                <img src="${b.image}" ${loadingAttr}>
                 <div class="absolute inset-0 banner-overlay"></div>
             </div>`;
             slideCount++;
@@ -322,95 +479,14 @@ onSnapshot(collection(db,"banners"),(snap)=>{
         observer:true,
         observeParents:true
     });
-});
-
-// SERVICES - with ORDER BY position
-let allServices = [];
-const servicesQuery = query(collection(db, "services"), orderBy("position", "asc"));
-onSnapshot(servicesQuery, (snapshot) => {
-    allServices = [];
-    snapshot.forEach((doc) => {
-        allServices.push(doc.data());
-    });
-    renderServices(allServices);
-});
-
-/* RIDEFIX OFFERS - FIRESTORE LIVE SYNC */
-const offersHomeList = document.getElementById("offers-home-list");
-
-onSnapshot(
-  collection(db, "offers"),
-  (snapshot) => {
-    if (!offersHomeList) return;
-
-    offersHomeList.replaceChildren();
-
-    if (snapshot.empty) {
-      offersHomeList.innerHTML = `
-        <div style="background:white;padding:22px;border-radius:18px;text-align:center;color:#6b7280;font-size:13px">
-          No offers available right now.
-        </div>`;
-      return;
-    }
-
-    const offers = snapshot.docs.map(item => ({
-      id: item.id,
-      ...item.data()
-    }));
-
-    offers.forEach((offer) => {
-      const card = document.createElement("div");
-      card.className = "offer-home-card";
-
-      const image = document.createElement("img");
-      image.className = "offer-home-image";
-      image.src = offer.image || "";
-      image.alt = offer.name || "RideFix Offer";
-      image.loading = "lazy";
-
-      image.onerror = () => {
-        image.alt = "Offer image unavailable";
-      };
-
-      const info = document.createElement("div");
-      info.className = "offer-home-info";
-
-      const tag = document.createElement("span");
-      tag.className = "offer-home-tag";
-      tag.textContent = "SPECIAL OFFER";
-
-      const name = document.createElement("div");
-      name.className = "offer-home-name";
-      name.textContent = offer.name || "RideFix Offer";
-
-      const price = document.createElement("div");
-      price.className = "offer-home-price";
-      price.textContent =
-        "₹" + Number(offer.price || 0).toLocaleString("en-IN");
-
-      info.append(tag, name, price);
-      card.append(image, info);
-      offersHomeList.appendChild(card);
-    });
-  },
-  (error) => {
-    console.error("Offers Firestore error:", error);
-
-    if (offersHomeList) {
-      offersHomeList.innerHTML = `
-        <div style="background:#fff1f2;padding:18px;border-radius:18px;color:#be123c;font-size:13px">
-          Offers load nahi zale. Firestore rules ani console error check kara.
-        </div>`;
-    }
-  }
-);
+}
 
 window.renderServices = function(services) {
     const grid = document.getElementById("services-grid");
     if(!grid) return;
     grid.innerHTML = "";
 
-    if(services.length === 0){
+    if(!services || services.length === 0){
         grid.innerHTML = `
         <div class="text-center py-12">
             <p class="text-slate-500 font-black text-sm">No Services Available</p>
@@ -438,22 +514,74 @@ window.renderServices = function(services) {
         }
 
         const popularBadge = isBreakdown ? '<div class="popular-badge">🔥 POPULAR</div>' : '';
+        // First 3 images load eagerly with high priority for instant visibility
+        const imgPriority = index < 3 ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"';
 
         grid.innerHTML += `
-        <div style="animation: reveal 0.5s cubic-bezier(0,0.5,0.5,1) ${index * 0.05}s forwards; opacity:0; height: 45vw; max-height: 220px;"
+        <div style="animation: reveal 0.45s cubic-bezier(0,0.5,0.5,1) ${index * 0.04}s forwards; opacity:0; height: 45vw; max-height: 220px;"
         class="relative w-full rounded-[2rem] overflow-hidden active:scale-[0.98] transition-all shadow-md service-box">
             ${popularBadge}
-            <img src="${image}" class="w-full h-full object-cover" loading="lazy">
+            <img src="${image}" class="w-full h-full object-cover" ${imgPriority}>
             <div style="background:linear-gradient(to top, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.1) 60%, transparent 100%);"
             class="absolute inset-0"></div>
             <p class="absolute bottom-3 left-4 font-black text-[14px] text-white tracking-tight leading-tight">${name}</p>
-            <button onclick="window.location.href='${linkUrl}'" 
+            <button onclick="Turbo.visit('${linkUrl}')" 
             class="absolute bottom-3 right-3 bg-emerald-500 text-white px-4 py-1.5 rounded-full text-xs font-bold active:scale-95 transition-all shadow-lg z-10">
                 Get Service
             </button>
         </div>`;
     });
 };
+
+function renderOffers(offers) {
+    const offersHomeList = document.getElementById("offers-home-list");
+    if (!offersHomeList) return;
+
+    offersHomeList.replaceChildren();
+
+    if (!offers || offers.length === 0) {
+      offersHomeList.innerHTML = `
+        <div style="background:white;padding:22px;border-radius:18px;text-align:center;color:#6b7280;font-size:13px">
+          No offers available right now.
+        </div>`;
+      return;
+    }
+
+    offers.forEach((offer, idx) => {
+      const card = document.createElement("div");
+      card.className = "offer-home-card";
+
+      const image = document.createElement("img");
+      image.className = "offer-home-image";
+      image.src = offer.image || "";
+      image.alt = offer.name || "RideFix Offer";
+      image.loading = idx < 2 ? "eager" : "lazy";
+
+      image.onerror = () => {
+        image.alt = "Offer image unavailable";
+      };
+
+      const info = document.createElement("div");
+      info.className = "offer-home-info";
+
+      const tag = document.createElement("span");
+      tag.className = "offer-home-tag";
+      tag.textContent = "SPECIAL OFFER";
+
+      const name = document.createElement("div");
+      name.className = "offer-home-name";
+      name.textContent = offer.name || "RideFix Offer";
+
+      const price = document.createElement("div");
+      price.className = "offer-home-price";
+      price.textContent =
+        "₹" + Number(offer.price || 0).toLocaleString("en-IN");
+
+      info.append(tag, name, price);
+      card.append(image, info);
+      offersHomeList.appendChild(card);
+    });
+}
 
 window.searchResultClick = function(serviceName, serviceImage) {
     const nameLower = serviceName.toLowerCase();
@@ -474,11 +602,12 @@ window.searchResultClick = function(serviceName, serviceImage) {
         }
     }
     
-    window.location.href = linkUrl;
+    Turbo.visit(linkUrl);
 };
 
 window.clearSearch = function() {
     const searchInput = document.getElementById('search-input');
+    if(!searchInput) return;
     searchInput.value = '';
     handleSearch('');
     searchInput.focus();
@@ -488,6 +617,8 @@ window.handleSearch = function(query) {
     const mainContent = document.getElementById("main-content");
     const searchBox = document.getElementById("floating-search-results");
     const clearBtn = document.getElementById('search-clear-btn');
+    if(!mainContent || !searchBox) return;
+
     const trimmedQuery = query.trim();
 
     if(trimmedQuery.length < 3) {
@@ -517,7 +648,7 @@ window.handleSearch = function(query) {
 
         filtered.forEach((s, i) => {
             searchBox.innerHTML += `
-            <div onclick="searchResultClick('${s.name.replace(/'/g, "\\'")}', '${s.image}')" 
+            <div onclick="searchResultClick('${s.name.replace(/'/g, "\'")}', '${s.image}')" 
             style="animation: reveal 0.4s cubic-bezier(0.1,0.9,0.2,1) ${i * 0.04}s both; cursor: pointer;"
             class="bg-white/80 backdrop-blur-xl flex items-center gap-4 p-4 mb-3 rounded-3xl border border-white/40 shadow-lg w-full active:scale-98 transition-all">
                 <img src="${s.image || 'https://images.unsplash.com/photo-1558981806-ec527fa84c39?q=80&w=1200&auto=format&fit=crop'}" class="w-12 h-12 rounded-[1rem] object-cover">
@@ -529,11 +660,89 @@ window.handleSearch = function(query) {
             </div>`;
         });
         
-        setTimeout(() => lucide.createIcons(), 50);
+        if(window.lucide) lucide.createIcons();
     }
 };
 
-document.addEventListener("DOMContentLoaded", () => {
+function initHomePage() {
+    if (!document.getElementById("services-grid")) return;
+
+    // --- STEP A: INSTANT RENDER FROM LOCALSTORAGE CACHE (0ms Wait) ---
+    try {
+        const cachedBanners = localStorage.getItem(CACHE_BANNERS);
+        if (cachedBanners) renderBanners(JSON.parse(cachedBanners));
+
+        const cachedServices = localStorage.getItem(CACHE_SERVICES);
+        if (cachedServices) {
+            allServices = JSON.parse(cachedServices);
+            renderServices(allServices);
+        }
+
+        const cachedOffers = localStorage.getItem(CACHE_OFFERS);
+        if (cachedOffers) renderOffers(JSON.parse(cachedOffers));
+    } catch (e) {
+        console.warn("Cache parse warning:", e);
+    }
+
+    // --- STEP B: LIVE SYNC FROM FIRESTORE & UPDATE CACHE ---
+    // 1. PREMIUM BANNERS
+    if (unsubBanners) unsubBanners();
+    unsubBanners = onSnapshot(collection(db, "banners"), (snap) => {
+        const bannersList = [];
+        snap.forEach(doc => bannersList.push(doc.data()));
+        const serialized = JSON.stringify(bannersList);
+        if (localStorage.getItem(CACHE_BANNERS) !== serialized) {
+            localStorage.setItem(CACHE_BANNERS, serialized);
+            renderBanners(bannersList);
+        } else if (!swiperInstance) {
+            renderBanners(bannersList);
+        }
+    });
+
+    // 2. SERVICES - with ORDER BY position
+    if (unsubServices) unsubServices();
+    const servicesQuery = query(collection(db, "services"), orderBy("position", "asc"));
+    unsubServices = onSnapshot(servicesQuery, (snapshot) => {
+        const freshServices = [];
+        snapshot.forEach((doc) => {
+            freshServices.push(doc.data());
+        });
+        const serialized = JSON.stringify(freshServices);
+        if (localStorage.getItem(CACHE_SERVICES) !== serialized) {
+            allServices = freshServices;
+            localStorage.setItem(CACHE_SERVICES, serialized);
+            renderServices(allServices);
+        }
+    });
+
+    // 3. RIDEFIX OFFERS - FIRESTORE LIVE SYNC
+    if (unsubOffers) unsubOffers();
+    unsubOffers = onSnapshot(
+      collection(db, "offers"),
+      (snapshot) => {
+        const freshOffers = snapshot.docs.map(item => ({
+          id: item.id,
+          ...item.data()
+        }));
+        const serialized = JSON.stringify(freshOffers);
+        if (localStorage.getItem(CACHE_OFFERS) !== serialized) {
+            localStorage.setItem(CACHE_OFFERS, serialized);
+            renderOffers(freshOffers);
+        }
+      },
+      (error) => {
+        console.error("Offers Firestore error:", error);
+        const offersHomeList = document.getElementById("offers-home-list");
+        if (offersHomeList && !localStorage.getItem(CACHE_OFFERS)) {
+          offersHomeList.innerHTML = `
+            <div style="background:#fff1f2;padding:18px;border-radius:18px;color:#be123c;font-size:13px">
+              Offers load nahi zale. Firestore rules ani console error check kara.
+            </div>`;
+        }
+      }
+    );
+
+    // 4. Phone Save + Location + Icons
     const phone =
         localStorage.getItem("ridefix_phone") ||
         localStorage.getItem("ridefix_user_phone") ||
@@ -542,10 +751,136 @@ document.addEventListener("DOMContentLoaded", () => {
     if (phone && window.Android && typeof window.Android.savePhone === "function") {
         window.Android.savePhone(phone);
     }
-    
+
     window.updateLocation();
-    setTimeout(() => { lucide.createIcons(); }, 500);
+    if(window.lucide) lucide.createIcons();
+}
+
+document.addEventListener("turbo:before-cache", () => {
+    if (unsubBanners) { unsubBanners(); unsubBanners = null; }
+    if (unsubServices) { unsubServices(); unsubServices = null; }
+    if (unsubOffers) { unsubOffers(); unsubOffers = null; }
+    if (retryTimeout) clearTimeout(retryTimeout);
+    if (swiperInstance) { swiperInstance.destroy(true, true); swiperInstance = null; }
 });
+
+document.addEventListener("turbo:load", initHomePage);
+if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initHomePage);
+} else {
+    initHomePage();
+}
+</script>
+<script>
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
+  navigator.serviceWorker.register('./sw.js').catch(function(){});
+}
+</script>
+<script>
+(function() {
+  const TAB_PAGES = ['index.html', 'bookings.html', 'support.html', 'history.html', 'profile.html'];
+  const PARENT_MAP = {
+    'bookings.html': 'index.html',
+    'support.html': 'index.html',
+    'history.html': 'index.html',
+    'profile.html': 'index.html',
+    'settings.html': 'profile.html',
+    'service1.html': 'index.html',
+    'service2.html': 'index.html',
+    'service3.html': 'index.html',
+    'booking1.html': 'service1.html',
+    'booking2.html': 'service2.html',
+    'booking3.html': 'service3.html',
+    'payment1.html': 'booking1.html',
+    'payment2.html': 'booking2.html',
+    'rider-form.html': 'rider-login.html'
+  };
+
+  function currentFile() {
+    const p = location.pathname.split('/').pop() || 'index.html';
+    return p.split('?')[0].split('#')[0] || 'index.html';
+  }
+
+  function cleanFile(url) {
+    if (!url) return '';
+    return String(url).split('/').pop().split('?')[0].split('#')[0];
+  }
+
+  // Override __rfGo so tab switches replace history instead of piling up duplicates
+  window.__rfGo = function(url, forceReplace) {
+    if (!url) return;
+    const targetFile = cleanFile(url);
+    const curFile = currentFile();
+    if (targetFile === curFile && url === curFile) return;
+
+    const isTabSwitch = TAB_PAGES.includes(curFile) && TAB_PAGES.includes(targetFile);
+    const action = (forceReplace || isTabSwitch) ? 'replace' : 'advance';
+
+    if (window.Turbo && typeof window.Turbo.visit === 'function') {
+      window.Turbo.visit(url, { action: action });
+    } else if (action === 'replace') {
+      window.location.replace(url);
+    } else {
+      window.location.href = url;
+    }
+  };
+
+  // Mark bottom-nav / tab links with data-turbo-action="replace" dynamically
+  function tagTabLinks() {
+    const curFile = currentFile();
+    document.querySelectorAll('a[href]').forEach(function(a) {
+      const href = a.getAttribute('href') || '';
+      const targetFile = cleanFile(href);
+      if (TAB_PAGES.includes(targetFile)) {
+        a.setAttribute('data-turbo-action', 'replace');
+      }
+      if (targetFile === curFile && !href.includes('#') && !href.includes('?')) {
+        a.addEventListener('click', function(e) {
+          e.preventDefault();
+        });
+      }
+    });
+  }
+
+  // Trap hardware/system Back button so it routes cleanly to the logical parent page
+  function setupSystemBackGuard() {
+    const cur = currentFile();
+    const parent = PARENT_MAP[cur];
+
+    // Push a guard state on sub-pages so hardware Back triggers popstate instead of wandering through old stack
+    if (parent && (!history.state || !history.state.__rfGuard)) {
+      try {
+        history.pushState({ __rfGuard: true, page: cur }, '', location.href);
+      } catch (e) {}
+    }
+  }
+
+  window.addEventListener('popstate', function(e) {
+    const cur = currentFile();
+    const parent = PARENT_MAP[cur];
+    if (parent) {
+      window.__rfGo(parent, true);
+    }
+  });
+
+  document.addEventListener('turbo:load', function() {
+    tagTabLinks();
+    setupSystemBackGuard();
+    if (window.lucide && typeof window.lucide.createIcons === 'function') {
+      window.lucide.createIcons();
+    }
+  });
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function() {
+      tagTabLinks();
+      setupSystemBackGuard();
+    });
+  } else {
+    tagTabLinks();
+    setupSystemBackGuard();
+  }
+})();
 </script>
 </head>
 
@@ -635,99 +970,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 </div>
               </div>
             </section>
-
-            <style>
-            .offer-home-card {
-              display: flex;
-              align-items: stretch;
-              gap: 13px;
-              min-height: 145px;
-              padding: 11px;
-              background: linear-gradient(135deg, #fff 0%, #f1f3f2 100%);
-              border: 1.5px solid #10b981;
-              border-radius: 23px;
-              box-shadow:
-                0 6px 18px rgba(0, 0, 0, 0.10),
-                inset 0 0 12px rgba(0, 0, 0, 0.07);
-              overflow: hidden;
-              position: relative;
-            }
-
-            .offer-home-image {
-              width: 118px;
-              min-width: 118px;
-              height: 128px;
-              object-fit: cover;
-              border-radius: 16px;
-              background: #111;
-              border: 1px solid rgba(0, 0, 0, 0.25);
-              box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
-            }
-
-            .offer-home-info {
-              flex: 1;
-              min-width: 0;
-              display: flex;
-              flex-direction: column;
-              justify-content: center;
-              align-items: flex-start;
-              gap: 7px;
-              padding: 5px;
-              background: linear-gradient(
-                90deg,
-                rgba(0, 0, 0, 0.025),
-                rgba(0, 0, 0, 0.09)
-              );
-              border-radius: 12px;
-            }
-
-            .offer-home-name {
-              color: #111827;
-              font-size: 14px;
-              line-height: 1.4;
-              font-weight: 800;
-              overflow-wrap: anywhere;
-            }
-
-            .offer-home-price {
-              font-size: 21px;
-              font-weight: 900;
-              color: #047857;
-              text-shadow: 0 1px 1px rgba(0, 0, 0, 0.08);
-            }
-
-            .offer-home-tag {
-              font-size: 9px;
-              font-weight: 800;
-              letter-spacing: 1px;
-              color: #047857;
-              background: #d1fae5;
-              border: 1px solid rgba(5, 150, 105, 0.3);
-              border-radius: 20px;
-              padding: 5px 8px;
-            }
-
-            @media (max-width: 360px) {
-              .offer-home-image {
-                width: 98px;
-                min-width: 98px;
-                height: 116px;
-              }
-
-              .offer-home-card {
-                gap: 10px;
-                padding: 9px;
-              }
-
-              .offer-home-name {
-                font-size: 12px;
-              }
-
-              .offer-home-price {
-                font-size: 18px;
-              }
-            }
-            </style>
         </div>
     </div>
 </div>
@@ -766,4 +1008,3 @@ document.addEventListener("DOMContentLoaded", () => {
 
 </body>
 </html>
-   

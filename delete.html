@@ -1,0 +1,297 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RideFix Temporary Admin</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#080a09;color:#fff;font-family:Arial,sans-serif}
+.wrap{max-width:850px;margin:auto;padding:22px 15px}
+.panel{background:#111512;border:1px solid #29352e;border-radius:16px;padding:16px}
+.green{color:#6ee7b7}
+.muted{color:#9ca3a0}
+.field{width:100%;padding:12px;background:#090c0a;color:white;border:1px solid #344139;border-radius:10px}
+.btn{border:0;border-radius:10px;padding:11px 14px;font-weight:800;font-size:12px;cursor:pointer}
+.delete{background:#45191e;color:#fda4af;border:1px solid #713039}
+.refresh{background:#10382a;color:#6ee7b7}
+</style>
+<meta name="turbo-cache-control" content="no-preview"/>
+<script src="https://cdn.jsdelivr.net/npm/@hotwired/turbo@8.0.4/dist/turbo.es2017-umd.js"></script>
+<script>
+window.__rfOnReady = function(fn) {
+  document.addEventListener("turbo:load", fn);
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", fn);
+  } else {
+    fn();
+  }
+};
+window.__rfGo = function(url) {
+  if (!url) return;
+  if (window.Turbo && typeof window.Turbo.visit === "function") {
+    window.Turbo.visit(url);
+  } else {
+    window.location.href = url;
+  }
+};
+document.addEventListener("turbo:load", function() {
+  if (window.lucide && typeof window.lucide.createIcons === "function") {
+    window.lucide.createIcons();
+  }
+});
+</script>
+<script>
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
+  navigator.serviceWorker.register('./sw.js').catch(function(){});
+}
+</script>
+<script>
+(function() {
+  const TAB_PAGES = ['index.html', 'bookings.html', 'support.html', 'history.html', 'profile.html'];
+  const PARENT_MAP = {
+    'bookings.html': 'index.html',
+    'support.html': 'index.html',
+    'history.html': 'index.html',
+    'profile.html': 'index.html',
+    'settings.html': 'profile.html',
+    'service1.html': 'index.html',
+    'service2.html': 'index.html',
+    'service3.html': 'index.html',
+    'booking1.html': 'service1.html',
+    'booking2.html': 'service2.html',
+    'booking3.html': 'service3.html',
+    'payment1.html': 'booking1.html',
+    'payment2.html': 'booking2.html',
+    'rider-form.html': 'rider-login.html'
+  };
+
+  function currentFile() {
+    const p = location.pathname.split('/').pop() || 'index.html';
+    return p.split('?')[0].split('#')[0] || 'index.html';
+  }
+
+  function cleanFile(url) {
+    if (!url) return '';
+    return String(url).split('/').pop().split('?')[0].split('#')[0];
+  }
+
+  // Override __rfGo so tab switches replace history instead of piling up duplicates
+  window.__rfGo = function(url, forceReplace) {
+    if (!url) return;
+    const targetFile = cleanFile(url);
+    const curFile = currentFile();
+    if (targetFile === curFile && url === curFile) return;
+
+    const isTabSwitch = TAB_PAGES.includes(curFile) && TAB_PAGES.includes(targetFile);
+    const action = (forceReplace || isTabSwitch) ? 'replace' : 'advance';
+
+    if (window.Turbo && typeof window.Turbo.visit === 'function') {
+      window.Turbo.visit(url, { action: action });
+    } else if (action === 'replace') {
+      window.location.replace(url);
+    } else {
+      window.location.href = url;
+    }
+  };
+
+  // Mark bottom-nav / tab links with data-turbo-action="replace" dynamically
+  function tagTabLinks() {
+    const curFile = currentFile();
+    document.querySelectorAll('a[href]').forEach(function(a) {
+      const href = a.getAttribute('href') || '';
+      const targetFile = cleanFile(href);
+      if (TAB_PAGES.includes(targetFile)) {
+        a.setAttribute('data-turbo-action', 'replace');
+      }
+      if (targetFile === curFile && !href.includes('#') && !href.includes('?')) {
+        a.addEventListener('click', function(e) {
+          e.preventDefault();
+        });
+      }
+    });
+  }
+
+  // Trap hardware/system Back button so it routes cleanly to the logical parent page
+  function setupSystemBackGuard() {
+    const cur = currentFile();
+    const parent = PARENT_MAP[cur];
+
+    // Push a guard state on sub-pages so hardware Back triggers popstate instead of wandering through old stack
+    if (parent && (!history.state || !history.state.__rfGuard)) {
+      try {
+        history.pushState({ __rfGuard: true, page: cur }, '', location.href);
+      } catch (e) {}
+    }
+  }
+
+  window.addEventListener('popstate', function(e) {
+    const cur = currentFile();
+    const parent = PARENT_MAP[cur];
+    if (parent) {
+      window.__rfGo(parent, true);
+    }
+  });
+
+  document.addEventListener('turbo:load', function() {
+    tagTabLinks();
+    setupSystemBackGuard();
+    if (window.lucide && typeof window.lucide.createIcons === 'function') {
+      window.lucide.createIcons();
+    }
+  });
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function() {
+      tagTabLinks();
+      setupSystemBackGuard();
+    });
+  } else {
+    tagTabLinks();
+    setupSystemBackGuard();
+  }
+})();
+</script>
+</head>
+<body>
+<div class="wrap">
+  <header class="mb-6">
+    <p class="green text-xs font-black tracking-widest">RIDEFIX PREMIUM</p>
+    <h1 class="text-3xl font-black mt-2">Booking Cleanup</h1>
+    <p class="muted text-sm mt-2">Temporary booking management panel</p>
+  </header>
+
+  <div class="panel mb-4">
+    <p class="muted text-xs mb-2">Total bookings</p>
+    <p class="text-3xl font-black green" id="count">0</p>
+    <button class="btn refresh mt-4" id="refresh">Refresh Bookings</button>
+    <input id="search" class="field mt-4" placeholder="Search customer, phone or booking ID">
+    <p id="message" class="muted text-xs mt-3">Connecting to Firebase...</p>
+  </div>
+
+  <div id="list"></div>
+</div>
+
+<script type="module">
+import {initializeApp,getApps,getApp} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import {getDatabase,ref,onValue,remove}
+from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+const config={
+ apiKey:"AIzaSyDyAqz5_6-i7xIlPAdMUBhdVCZwV262Prw",
+ authDomain:"ridefix-final.firebaseapp.com",
+ databaseURL:"https://ridefix-final-default-rtdb.firebaseio.com",
+ projectId:"ridefix-final",
+ storageBucket:"ridefix-final.firebasestorage.app",
+ messagingSenderId:"175554582400",
+ appId:"1:175554582400:web:f40c9b80354d6963ab1365"
+};
+
+const app=getApps().length?getApp():initializeApp(config);
+const db=getDatabase(app);
+const $=id=>document.getElementById(id);
+
+let bookings=[];
+const deleting=new Set();
+
+function esc(v){
+ return String(v??"").replace(/[&<>"']/g,c=>({
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ }[c]));
+}
+
+function collect(node,path=[]){
+ if(!node||typeof node!=="object")return;
+ const isBooking=
+  node.customerName!==undefined||
+  node.userPhone!==undefined||
+  node.serviceType!==undefined||
+  node.bikeBrand!==undefined;
+
+ if(isBooking){
+  bookings.push({...node,_key:path.at(-1)||"",_path:path.join("/")});
+  return;
+ }
+ Object.entries(node).forEach(([k,v])=>{
+  if(v&&typeof v==="object")collect(v,[...path,k]);
+ });
+}
+
+function render(){
+ const q=$("search").value.trim().toLowerCase();
+ const shown=bookings.filter(b=>
+  [b.customerName,b.userPhone,b.phone,b.service,b.serviceType,b._key]
+   .join(" ").toLowerCase().includes(q)
+ );
+
+ $("count").textContent=bookings.length;
+
+ if(!shown.length){
+  $("list").innerHTML='<div class="panel muted text-sm">No bookings found.</div>';
+  return;
+ }
+
+ $("list").innerHTML=shown.map(b=>`
+ <div class="panel mb-3">
+  <div class="flex items-start gap-3">
+   <div class="flex-1 min-w-0">
+    <h2 class="font-extrabold text-lg break-words">${esc(b.customerName||"Customer")}</h2>
+    <p class="green text-sm mt-1">${esc(b.service||b.serviceType||"Bike Service")}</p>
+    <p class="muted text-xs mt-2">Phone: ${esc(b.userPhone||b.phone||"N/A")}</p>
+    <p class="muted text-xs mt-1 break-all">ID: ${esc(b._key)}</p>
+    <p class="muted text-xs mt-1">Status: ${esc(b.status||"Unknown")}</p>
+   </div>
+   <button class="btn delete" data-path="${esc(b._path)}"
+     ${deleting.has(b._path)?"disabled":""}>
+     ${deleting.has(b._path)?"Deleting...":"Delete"}
+   </button>
+  </div>
+ </div>`).join("");
+}
+
+onValue(ref(db,"bookings"),snapshot=>{
+ bookings=[];
+ collect(snapshot.val()||{});
+ $("message").textContent="Firebase connected. Bookings loaded.";
+ render();
+},error=>{
+ console.error(error);
+ $("message").textContent="Load failed: "+error.message;
+});
+
+$("search").addEventListener("input",render);
+$("refresh").addEventListener("click",render);
+
+$("list").addEventListener("click",async e=>{
+ const btn=e.target.closest("[data-path]");
+ if(!btn)return;
+ const path=btn.dataset.path;
+ const booking=bookings.find(b=>b._path===path);
+ if(!booking)return;
+
+ const label=booking.customerName||booking._key;
+ const typed=prompt(
+  `Permanently delete booking for "${label}"?\n\nType DELETE to confirm.`
+ );
+ if(typed!=="DELETE")return;
+
+ deleting.add(path);
+ render();
+
+ try{
+  await remove(ref(db,"bookings/"+path));
+  $("message").textContent="Booking deleted successfully.";
+ }catch(error){
+  console.error(error);
+  $("message").textContent="Delete failed: "+error.message;
+  alert("Delete failed. Check Firebase Database permissions.");
+ }finally{
+  deleting.delete(path);
+  render();
+ }
+});
+</script>
+</body>
+</html>

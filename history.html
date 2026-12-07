@@ -10,16 +10,174 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#000;color:#fff;font-family:'Plus Jakarta Sans',sans-serif;-webkit-tap-highlight-color:transparent}::-webkit-scrollbar{display:none}.app{max-width:450px;min-height:100vh;margin:auto;background:#f2f2f7;padding-bottom:110px;overflow:hidden}.logo-font{font-weight:900;letter-spacing:-.06em}.header{padding:25px 22px 25px;background:linear-gradient(180deg,#000 0%,#080d0b 100%);border-radius:0 0 28px 28px}.page-content{padding:24px 18px 35px;background:#f2f2f7;color:#111827;border-radius:30px 30px 0 0;min-height:65vh}.summary-card{background:#07110d;color:#fff;border-radius:24px;padding:20px;box-shadow:0 10px 25px #0001}.history-card{background:#fff;color:#111827;border:1px solid #e5e7eb;border-radius:22px;padding:17px 15px;box-shadow:0 7px 24px #00000008}.completed-pill{display:inline-flex;align-items:center;gap:5px;border-radius:100px;padding:6px 9px;background:#d1fae5;color:#047857;font-size:9px;font-weight:800;text-transform:uppercase;white-space:nowrap}.empty-box{padding:32px 20px;text-align:center;background:#fff;border-radius:24px;color:#111827}.bottom-nav{position:fixed;left:50%;bottom:0;transform:translateX(-50%);z-index:1500;width:100%;max-width:450px;background:rgba(255,255,255,.94);backdrop-filter:blur(25px);-webkit-backdrop-filter:blur(25px);border-top:1px solid #e2e8f0b3;padding:12px 20px calc(12px + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:space-between;border-radius:25px 25px 0 0}.nav-item{display:flex;flex-direction:column;align-items:center;text-decoration:none;color:#94a3b8;gap:4px;font-size:9px;font-weight:800;min-width:40px}.nav-item.active{color:#059669}.support-icon{width:48px;height:48px;background:#000;border:4px solid #f2f2f7;border-radius:17px;display:flex;justify-content:center;align-items:center;margin-top:-33px;margin-bottom:2px;box-shadow:0 8px 20px #0002}.hidden{display:none!important}.muted{color:#9ca3af}
+
+/* Locked Top Header / Back Arrow on Scroll */
+header.header, header.topbar, .ios-header {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 1200 !important;
+}
 </style>
+<meta name="turbo-cache-control" content="no-preview"/>
+<script src="https://cdn.jsdelivr.net/npm/@hotwired/turbo@8.0.4/dist/turbo.es2017-umd.js"></script>
+<script>
+window.__rfOnReady = function(fn) {
+  document.addEventListener("turbo:load", fn);
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", fn);
+  } else {
+    fn();
+  }
+};
+window.__rfGo = function(url) {
+  if (!url) return;
+  if (window.Turbo && typeof window.Turbo.visit === "function") {
+    window.Turbo.visit(url);
+  } else {
+    window.location.href = url;
+  }
+};
+document.addEventListener("turbo:load", function() {
+  if (window.lucide && typeof window.lucide.createIcons === "function") {
+    window.lucide.createIcons();
+  }
+});
+</script>
+<script>
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
+  navigator.serviceWorker.register('./sw.js').catch(function(){});
+}
+</script>
+<script>
+(function() {
+  const TAB_PAGES = ['index.html', 'bookings.html', 'support.html', 'history.html', 'profile.html'];
+  const PARENT_MAP = {
+    'bookings.html': 'index.html',
+    'support.html': 'index.html',
+    'history.html': 'index.html',
+    'profile.html': 'index.html',
+    'settings.html': 'profile.html',
+    'service1.html': 'index.html',
+    'service2.html': 'index.html',
+    'service3.html': 'index.html',
+    'booking1.html': 'service1.html',
+    'booking2.html': 'service2.html',
+    'booking3.html': 'service3.html',
+    'payment1.html': 'booking1.html',
+    'payment2.html': 'booking2.html',
+    'rider-form.html': 'rider-login.html'
+  };
+
+  function currentFile() {
+    const p = location.pathname.split('/').pop() || 'index.html';
+    return p.split('?')[0].split('#')[0] || 'index.html';
+  }
+
+  function cleanFile(url) {
+    if (!url) return '';
+    return String(url).split('/').pop().split('?')[0].split('#')[0];
+  }
+
+  // Override __rfGo so tab switches replace history instead of piling up duplicates
+  window.__rfGo = function(url, forceReplace) {
+    if (!url) return;
+    const targetFile = cleanFile(url);
+    const curFile = currentFile();
+    if (targetFile === curFile && url === curFile) return;
+
+    const isTabSwitch = TAB_PAGES.includes(curFile) && TAB_PAGES.includes(targetFile);
+    const action = (forceReplace || isTabSwitch) ? 'replace' : 'advance';
+
+    if (window.Turbo && typeof window.Turbo.visit === 'function') {
+      window.Turbo.visit(url, { action: action });
+    } else if (action === 'replace') {
+      window.location.replace(url);
+    } else {
+      window.location.href = url;
+    }
+  };
+
+  // Mark bottom-nav / tab links with data-turbo-action="replace" dynamically
+  function tagTabLinks() {
+    const curFile = currentFile();
+    document.querySelectorAll('a[href]').forEach(function(a) {
+      const href = a.getAttribute('href') || '';
+      const targetFile = cleanFile(href);
+      if (TAB_PAGES.includes(targetFile)) {
+        a.setAttribute('data-turbo-action', 'replace');
+      }
+      if (targetFile === curFile && !href.includes('#') && !href.includes('?')) {
+        a.addEventListener('click', function(e) {
+          e.preventDefault();
+        });
+      }
+    });
+  }
+
+  // Trap hardware/system Back button so it routes cleanly to the logical parent page
+  function setupSystemBackGuard() {
+    const cur = currentFile();
+    const parent = PARENT_MAP[cur];
+
+    // Push a guard state on sub-pages so hardware Back triggers popstate instead of wandering through old stack
+    if (parent && (!history.state || !history.state.__rfGuard)) {
+      try {
+        history.pushState({ __rfGuard: true, page: cur }, '', location.href);
+      } catch (e) {}
+    }
+  }
+
+  window.addEventListener('popstate', function(e) {
+    const cur = currentFile();
+    const parent = PARENT_MAP[cur];
+    if (parent) {
+      window.__rfGo(parent, true);
+    }
+  });
+
+  document.addEventListener('turbo:load', function() {
+    tagTabLinks();
+    setupSystemBackGuard();
+    if (window.lucide && typeof window.lucide.createIcons === 'function') {
+      window.lucide.createIcons();
+    }
+  });
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function() {
+      tagTabLinks();
+      setupSystemBackGuard();
+    });
+  } else {
+    tagTabLinks();
+    setupSystemBackGuard();
+  }
+})();
+</script>
 </head>
 <body>
 <div class="app">
 <header class="header">
   <div class="flex items-center justify-between">
-    <a href="index.html" class="flex items-center gap-3 no-underline">
-      <div class="w-10 h-10 rounded-full bg-white/10 border border-white/15 flex items-center justify-center"><i data-lucide="arrow-left" class="w-5 h-5 text-white"></i></div>
-      <div><h1 class="text-2xl logo-font text-white leading-none">Ride<span class="text-emerald-500">Fix</span></h1><p class="text-[9px] text-white/50 font-bold uppercase tracking-widest mt-1">Completed Orders</p></div>
-    </a>
+    
+    
+    
+    
+<button type="button" onclick="goBack()" class="flex items-center gap-3 text-left">
+  <div class="w-10 h-10 rounded-full bg-white/10 border border-white/15 flex items-center justify-center">
+    <i data-lucide="arrow-left" class="w-5 h-5 text-white"></i>
+  </div>
+  <div>
+    <h1 class="text-2xl logo-font text-white leading-none">Ride<span class="text-emerald-500">Fix</span></h1>
+    <p class="text-[9px] text-white/50 font-bold uppercase tracking-widest mt-1">Completed Orders</p>
+  </div>
+</button>
+
+    
+    
+    
+    
+    
     <div class="w-10 h-10 rounded-full bg-emerald-500/10 flex items-center justify-center"><i data-lucide="history" class="w-5 h-5 text-emerald-400"></i></div>
   </div>
   <div class="mt-7"><p class="text-[10px] uppercase tracking-[3px] font-extrabold text-emerald-400">RIDEFIX SERVICE</p><h2 class="text-3xl font-extrabold mt-2 tracking-tight">Service History</h2><p class="text-xs text-white/45 mt-2">Your completed service orders, newest first.</p></div>
@@ -46,7 +204,7 @@
 </nav>
 </div>
 <script type="module">
-import { initializeApp, getApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {initializeApp, getApp, getApps} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 const firebaseConfig = {
   apiKey: "AIzaSyDyAqz5_6-i7xIlPAdMUBhdVCZwV262Prw",
@@ -96,10 +254,65 @@ function render(data){
   lucide.createIcons();
 }
 function showError(msg){loading.classList.add('hidden');emptyBox.classList.add('hidden');list.innerHTML='';errorBox.classList.remove('hidden');document.getElementById('error-message').textContent=msg;lucide.createIcons();}
-lucide.createIcons();
-const phone=localStorage.getItem('ridefix_phone')||localStorage.getItem('ridefix_user_phone')||localStorage.getItem('customer_phone');
-if(!phone){showError('Please log in to view your service history.');}
-else{onValue(ref(db,'bookings/'+phone),snap=>render(snap.val()),err=>{console.error('RideFix history Firebase error:',err);showError('Service history could not be loaded. Please check your connection or account access.');});}
+let activeHistoryUnsub = null;
+
+function initHistoryPage() {
+  if (!document.getElementById('history-list')) return;
+  if (window.lucide) lucide.createIcons();
+
+  const phone = localStorage.getItem('ridefix_phone') || localStorage.getItem('ridefix_user_phone') || localStorage.getItem('customer_phone');
+  if (!phone) {
+    showError('Please log in to view your service history.');
+    return;
+  }
+
+  const cacheKey = 'rf_cache_bookings_' + phone;
+  try {
+    const cachedRaw = localStorage.getItem(cacheKey);
+    if (cachedRaw) {
+      render(JSON.parse(cachedRaw));
+    }
+  } catch (e) {}
+
+  if (activeHistoryUnsub) {
+    activeHistoryUnsub();
+    activeHistoryUnsub = null;
+  }
+
+  activeHistoryUnsub = onValue(
+    ref(db, 'bookings/' + phone),
+    (snap) => {
+      const val = snap.val();
+      try {
+        localStorage.setItem(cacheKey, JSON.stringify(val || {}));
+      } catch (e) {}
+      render(val);
+    },
+    (err) => {
+      console.error('RideFix history Firebase error:', err);
+      if (!localStorage.getItem(cacheKey)) {
+        showError('Service history could not be loaded. Please check your connection or account access.');
+      }
+    }
+  );
+}
+
+document.addEventListener('turbo:before-cache', () => {
+  if (activeHistoryUnsub) {
+    activeHistoryUnsub();
+    activeHistoryUnsub = null;
+  }
+});
+
+window.__rfOnReady(initHistoryPage);
+
+window.goBack = function() {
+    if (window.history.length > 1) {
+        window.history.back();
+    } else {
+        window.__rfGo("index.html");
+    }
+};
 </script>
 </body>
 </html>

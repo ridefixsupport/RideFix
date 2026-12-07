@@ -55,7 +55,150 @@ html,body{margin:0;min-height:100%;background:#000;color:#fff;font-family:'Plus 
 .track-note{font-size:10px;color:#64748b;line-height:1.6;margin-top:8px;overflow-wrap:anywhere}
 .live-dot{display:inline-block;width:8px;height:8px;background:#10b981;border-radius:50%;margin-right:5px;animation:pulseDot 1.4s infinite}
 @keyframes pulseDot{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(1.25)}}
+
+/* Locked Top Header / Back Arrow on Scroll */
+header.header, header.topbar, .ios-header {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 1200 !important;
+}
 </style>
+<meta name="turbo-cache-control" content="no-preview"/>
+<script src="https://cdn.jsdelivr.net/npm/@hotwired/turbo@8.0.4/dist/turbo.es2017-umd.js"></script>
+<script>
+window.__rfOnReady = function(fn) {
+  document.addEventListener("turbo:load", fn);
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", fn);
+  } else {
+    fn();
+  }
+};
+window.__rfGo = function(url) {
+  if (!url) return;
+  if (window.Turbo && typeof window.Turbo.visit === "function") {
+    window.Turbo.visit(url);
+  } else {
+    window.location.href = url;
+  }
+};
+document.addEventListener("turbo:load", function() {
+  if (window.lucide && typeof window.lucide.createIcons === "function") {
+    window.lucide.createIcons();
+  }
+});
+</script>
+<script>
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
+  navigator.serviceWorker.register('./sw.js').catch(function(){});
+}
+</script>
+<script>
+(function() {
+  const TAB_PAGES = ['index.html', 'bookings.html', 'support.html', 'history.html', 'profile.html'];
+  const PARENT_MAP = {
+    'bookings.html': 'index.html',
+    'support.html': 'index.html',
+    'history.html': 'index.html',
+    'profile.html': 'index.html',
+    'settings.html': 'profile.html',
+    'service1.html': 'index.html',
+    'service2.html': 'index.html',
+    'service3.html': 'index.html',
+    'booking1.html': 'service1.html',
+    'booking2.html': 'service2.html',
+    'booking3.html': 'service3.html',
+    'payment1.html': 'booking1.html',
+    'payment2.html': 'booking2.html',
+    'rider-form.html': 'rider-login.html'
+  };
+
+  function currentFile() {
+    const p = location.pathname.split('/').pop() || 'index.html';
+    return p.split('?')[0].split('#')[0] || 'index.html';
+  }
+
+  function cleanFile(url) {
+    if (!url) return '';
+    return String(url).split('/').pop().split('?')[0].split('#')[0];
+  }
+
+  // Override __rfGo so tab switches replace history instead of piling up duplicates
+  window.__rfGo = function(url, forceReplace) {
+    if (!url) return;
+    const targetFile = cleanFile(url);
+    const curFile = currentFile();
+    if (targetFile === curFile && url === curFile) return;
+
+    const isTabSwitch = TAB_PAGES.includes(curFile) && TAB_PAGES.includes(targetFile);
+    const action = (forceReplace || isTabSwitch) ? 'replace' : 'advance';
+
+    if (window.Turbo && typeof window.Turbo.visit === 'function') {
+      window.Turbo.visit(url, { action: action });
+    } else if (action === 'replace') {
+      window.location.replace(url);
+    } else {
+      window.location.href = url;
+    }
+  };
+
+  // Mark bottom-nav / tab links with data-turbo-action="replace" dynamically
+  function tagTabLinks() {
+    const curFile = currentFile();
+    document.querySelectorAll('a[href]').forEach(function(a) {
+      const href = a.getAttribute('href') || '';
+      const targetFile = cleanFile(href);
+      if (TAB_PAGES.includes(targetFile)) {
+        a.setAttribute('data-turbo-action', 'replace');
+      }
+      if (targetFile === curFile && !href.includes('#') && !href.includes('?')) {
+        a.addEventListener('click', function(e) {
+          e.preventDefault();
+        });
+      }
+    });
+  }
+
+  // Trap hardware/system Back button so it routes cleanly to the logical parent page
+  function setupSystemBackGuard() {
+    const cur = currentFile();
+    const parent = PARENT_MAP[cur];
+
+    // Push a guard state on sub-pages so hardware Back triggers popstate instead of wandering through old stack
+    if (parent && (!history.state || !history.state.__rfGuard)) {
+      try {
+        history.pushState({ __rfGuard: true, page: cur }, '', location.href);
+      } catch (e) {}
+    }
+  }
+
+  window.addEventListener('popstate', function(e) {
+    const cur = currentFile();
+    const parent = PARENT_MAP[cur];
+    if (parent) {
+      window.__rfGo(parent, true);
+    }
+  });
+
+  document.addEventListener('turbo:load', function() {
+    tagTabLinks();
+    setupSystemBackGuard();
+    if (window.lucide && typeof window.lucide.createIcons === 'function') {
+      window.lucide.createIcons();
+    }
+  });
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function() {
+      tagTabLinks();
+      setupSystemBackGuard();
+    });
+  } else {
+    tagTabLinks();
+    setupSystemBackGuard();
+  }
+})();
+</script>
 </head>
 
 <body>
@@ -136,8 +279,7 @@ html,body{margin:0;min-height:100%;background:#000;color:#fff;font-family:'Plus 
 </div>
 
 <script type="module">
-import { initializeApp, getApp }
-from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {initializeApp, getApp, getApps} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 
 import { getDatabase, ref, onValue, get, runTransaction }
 from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
@@ -576,29 +718,68 @@ function showError(message) {
   lucide.createIcons();
 }
 
-lucide.createIcons();
+let activeBookingsUnsub = null;
+let phone = null;
 
-const phone=
-  localStorage.getItem("ridefix_phone") ||
-  localStorage.getItem("ridefix_user_phone") ||
-  localStorage.getItem("customer_phone");
-  
-if (phone && window.Android && typeof window.Android.savePhone === "function") {
-  window.Android.savePhone(phone);
-}
+function initBookingsPage() {
+  const listEl = document.getElementById("booking-list");
+  if (!listEl) return;
 
-if(!phone) {
-  showError("Please log in to view your bookings.");
-} else {
-  onValue(
-    ref(db,"bookings/"+phone),
-    snapshot=>renderBookings(snapshot.val()),
-    error=>{
-      console.error("RideFix Firebase error:",error);
-      showError("Bookings could not be loaded. Please check your connection or account access.");
+  if (window.lucide) lucide.createIcons();
+
+  phone =
+    localStorage.getItem("ridefix_phone") ||
+    localStorage.getItem("ridefix_user_phone") ||
+    localStorage.getItem("customer_phone");
+
+  if (phone && window.Android && typeof window.Android.savePhone === "function") {
+    window.Android.savePhone(phone);
+  }
+
+  if (!phone) {
+    showError("Please log in to view your bookings.");
+    return;
+  }
+
+  const cacheKey = "rf_cache_bookings_" + phone;
+  try {
+    const cachedRaw = localStorage.getItem(cacheKey);
+    if (cachedRaw) {
+      renderBookings(JSON.parse(cachedRaw));
+    }
+  } catch (e) {}
+
+  if (activeBookingsUnsub) {
+    activeBookingsUnsub();
+    activeBookingsUnsub = null;
+  }
+
+  activeBookingsUnsub = onValue(
+    ref(db, "bookings/" + phone),
+    (snapshot) => {
+      const val = snapshot.val();
+      try {
+        localStorage.setItem(cacheKey, JSON.stringify(val || {}));
+      } catch (e) {}
+      renderBookings(val);
+    },
+    (error) => {
+      console.error("RideFix Firebase error:", error);
+      if (!localStorage.getItem(cacheKey)) {
+        showError("Bookings could not be loaded. Please check your connection or account access.");
+      }
     }
   );
 }
+
+document.addEventListener("turbo:before-cache", () => {
+  if (activeBookingsUnsub) {
+    activeBookingsUnsub();
+    activeBookingsUnsub = null;
+  }
+});
+
+window.__rfOnReady(initBookingsPage);
 </script>
 
 <script>
@@ -606,7 +787,7 @@ window.goBack = function() {
     if (window.history.length > 1) {
         window.history.back();
     } else {
-        window.location.href = "index.html";
+        window.__rfGo("index.html");
     }
 };
 </script>

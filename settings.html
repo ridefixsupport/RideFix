@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet"/>
 
 <script type="module">
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import {initializeApp, getApps} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
   import { getFirestore, doc, getDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
   const firebaseConfig = {
@@ -21,7 +21,7 @@
     appId: "1:175554582400:web:f40c9b80354d6963ab1365"
   };
 
-  const app = initializeApp(firebaseConfig);
+  const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
   const db = getFirestore(app);
   window._db = db;
   window._doc = doc;
@@ -192,7 +192,151 @@ input, select, button { touch-action: manipulation; font-family: 'Plus Jakarta S
   transition: transform 0.4s cubic-bezier(0.16,1,0.3,1);
 }
 .modal-overlay.show .modal-box { transform: translateY(0); }
+
+/* Locked Fixed Back Arrow on Settings Page */
+.back-btn {
+  position: fixed !important;
+  top: calc(14px + env(safe-area-inset-top)) !important;
+  left: max(16px, calc(50vw - 209px)) !important;
+  z-index: 1200 !important;
+}
 </style>
+<meta name="turbo-cache-control" content="no-preview"/>
+<script src="https://cdn.jsdelivr.net/npm/@hotwired/turbo@8.0.4/dist/turbo.es2017-umd.js"></script>
+<script>
+window.__rfOnReady = function(fn) {
+  document.addEventListener("turbo:load", fn);
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", fn);
+  } else {
+    fn();
+  }
+};
+window.__rfGo = function(url) {
+  if (!url) return;
+  if (window.Turbo && typeof window.Turbo.visit === "function") {
+    window.Turbo.visit(url);
+  } else {
+    window.location.href = url;
+  }
+};
+document.addEventListener("turbo:load", function() {
+  if (window.lucide && typeof window.lucide.createIcons === "function") {
+    window.lucide.createIcons();
+  }
+});
+</script>
+<script>
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
+  navigator.serviceWorker.register('./sw.js').catch(function(){});
+}
+</script>
+<script>
+(function() {
+  const TAB_PAGES = ['index.html', 'bookings.html', 'support.html', 'history.html', 'profile.html'];
+  const PARENT_MAP = {
+    'bookings.html': 'index.html',
+    'support.html': 'index.html',
+    'history.html': 'index.html',
+    'profile.html': 'index.html',
+    'settings.html': 'profile.html',
+    'service1.html': 'index.html',
+    'service2.html': 'index.html',
+    'service3.html': 'index.html',
+    'booking1.html': 'service1.html',
+    'booking2.html': 'service2.html',
+    'booking3.html': 'service3.html',
+    'payment1.html': 'booking1.html',
+    'payment2.html': 'booking2.html',
+    'rider-form.html': 'rider-login.html'
+  };
+
+  function currentFile() {
+    const p = location.pathname.split('/').pop() || 'index.html';
+    return p.split('?')[0].split('#')[0] || 'index.html';
+  }
+
+  function cleanFile(url) {
+    if (!url) return '';
+    return String(url).split('/').pop().split('?')[0].split('#')[0];
+  }
+
+  // Override __rfGo so tab switches replace history instead of piling up duplicates
+  window.__rfGo = function(url, forceReplace) {
+    if (!url) return;
+    const targetFile = cleanFile(url);
+    const curFile = currentFile();
+    if (targetFile === curFile && url === curFile) return;
+
+    const isTabSwitch = TAB_PAGES.includes(curFile) && TAB_PAGES.includes(targetFile);
+    const action = (forceReplace || isTabSwitch) ? 'replace' : 'advance';
+
+    if (window.Turbo && typeof window.Turbo.visit === 'function') {
+      window.Turbo.visit(url, { action: action });
+    } else if (action === 'replace') {
+      window.location.replace(url);
+    } else {
+      window.location.href = url;
+    }
+  };
+
+  // Mark bottom-nav / tab links with data-turbo-action="replace" dynamically
+  function tagTabLinks() {
+    const curFile = currentFile();
+    document.querySelectorAll('a[href]').forEach(function(a) {
+      const href = a.getAttribute('href') || '';
+      const targetFile = cleanFile(href);
+      if (TAB_PAGES.includes(targetFile)) {
+        a.setAttribute('data-turbo-action', 'replace');
+      }
+      if (targetFile === curFile && !href.includes('#') && !href.includes('?')) {
+        a.addEventListener('click', function(e) {
+          e.preventDefault();
+        });
+      }
+    });
+  }
+
+  // Trap hardware/system Back button so it routes cleanly to the logical parent page
+  function setupSystemBackGuard() {
+    const cur = currentFile();
+    const parent = PARENT_MAP[cur];
+
+    // Push a guard state on sub-pages so hardware Back triggers popstate instead of wandering through old stack
+    if (parent && (!history.state || !history.state.__rfGuard)) {
+      try {
+        history.pushState({ __rfGuard: true, page: cur }, '', location.href);
+      } catch (e) {}
+    }
+  }
+
+  window.addEventListener('popstate', function(e) {
+    const cur = currentFile();
+    const parent = PARENT_MAP[cur];
+    if (parent) {
+      window.__rfGo(parent, true);
+    }
+  });
+
+  document.addEventListener('turbo:load', function() {
+    tagTabLinks();
+    setupSystemBackGuard();
+    if (window.lucide && typeof window.lucide.createIcons === 'function') {
+      window.lucide.createIcons();
+    }
+  });
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function() {
+      tagTabLinks();
+      setupSystemBackGuard();
+    });
+  } else {
+    tagTabLinks();
+    setupSystemBackGuard();
+  }
+})();
+</script>
 </head>
 
 <body>
@@ -390,14 +534,14 @@ function rateApp() {
 function confirmLogout() {
   if (confirm("Are you sure you want to logout?")) {
     localStorage.removeItem('ridefix_phone');
-    window.location.href = 'login2.html';
+    window.__rfGo('login2.html');
   }
 }
 
 // ===== DELETE ACCOUNT =====
 async function confirmDelete() {
   const phone = localStorage.getItem('ridefix_phone');
-  if (!phone) { window.location.href = 'login2.html'; return; }
+  if (!phone) { window.__rfGo('login2.html'); return; }
 
   if (confirm("⚠️ Delete your account permanently? This cannot be undone!")) {
     try {
@@ -405,7 +549,7 @@ async function confirmDelete() {
       await window._deleteDoc(window._doc(db, "users", phone));
       localStorage.removeItem('ridefix_phone');
       alert("✓ Account deleted successfully.");
-      window.location.href = 'login2.html';
+      window.__rfGo('login2.html');
     } catch(err) {
       alert("✕ Failed to delete. Try again.");
       console.error(err);
@@ -414,7 +558,7 @@ async function confirmDelete() {
 }
 
 // ===== INIT =====
-document.addEventListener('DOMContentLoaded', () => {
+window.__rfOnReady( () => {
   // Offers toggle restore
   const saved = localStorage.getItem('ridefix_offers');
   if (saved === '0') {

@@ -108,7 +108,150 @@ body {
     transform: rotate(180deg);
     color: #10b981;
 }
+
+/* Locked Top Header / Back Arrow on Scroll */
+header.header, header.topbar, .ios-header {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 1200 !important;
+}
 </style>
+<meta name="turbo-cache-control" content="no-preview"/>
+<script src="https://cdn.jsdelivr.net/npm/@hotwired/turbo@8.0.4/dist/turbo.es2017-umd.js"></script>
+<script>
+window.__rfOnReady = function(fn) {
+  document.addEventListener("turbo:load", fn);
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", fn);
+  } else {
+    fn();
+  }
+};
+window.__rfGo = function(url) {
+  if (!url) return;
+  if (window.Turbo && typeof window.Turbo.visit === "function") {
+    window.Turbo.visit(url);
+  } else {
+    window.location.href = url;
+  }
+};
+document.addEventListener("turbo:load", function() {
+  if (window.lucide && typeof window.lucide.createIcons === "function") {
+    window.lucide.createIcons();
+  }
+});
+</script>
+<script>
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
+  navigator.serviceWorker.register('./sw.js').catch(function(){});
+}
+</script>
+<script>
+(function() {
+  const TAB_PAGES = ['index.html', 'bookings.html', 'support.html', 'history.html', 'profile.html'];
+  const PARENT_MAP = {
+    'bookings.html': 'index.html',
+    'support.html': 'index.html',
+    'history.html': 'index.html',
+    'profile.html': 'index.html',
+    'settings.html': 'profile.html',
+    'service1.html': 'index.html',
+    'service2.html': 'index.html',
+    'service3.html': 'index.html',
+    'booking1.html': 'service1.html',
+    'booking2.html': 'service2.html',
+    'booking3.html': 'service3.html',
+    'payment1.html': 'booking1.html',
+    'payment2.html': 'booking2.html',
+    'rider-form.html': 'rider-login.html'
+  };
+
+  function currentFile() {
+    const p = location.pathname.split('/').pop() || 'index.html';
+    return p.split('?')[0].split('#')[0] || 'index.html';
+  }
+
+  function cleanFile(url) {
+    if (!url) return '';
+    return String(url).split('/').pop().split('?')[0].split('#')[0];
+  }
+
+  // Override __rfGo so tab switches replace history instead of piling up duplicates
+  window.__rfGo = function(url, forceReplace) {
+    if (!url) return;
+    const targetFile = cleanFile(url);
+    const curFile = currentFile();
+    if (targetFile === curFile && url === curFile) return;
+
+    const isTabSwitch = TAB_PAGES.includes(curFile) && TAB_PAGES.includes(targetFile);
+    const action = (forceReplace || isTabSwitch) ? 'replace' : 'advance';
+
+    if (window.Turbo && typeof window.Turbo.visit === 'function') {
+      window.Turbo.visit(url, { action: action });
+    } else if (action === 'replace') {
+      window.location.replace(url);
+    } else {
+      window.location.href = url;
+    }
+  };
+
+  // Mark bottom-nav / tab links with data-turbo-action="replace" dynamically
+  function tagTabLinks() {
+    const curFile = currentFile();
+    document.querySelectorAll('a[href]').forEach(function(a) {
+      const href = a.getAttribute('href') || '';
+      const targetFile = cleanFile(href);
+      if (TAB_PAGES.includes(targetFile)) {
+        a.setAttribute('data-turbo-action', 'replace');
+      }
+      if (targetFile === curFile && !href.includes('#') && !href.includes('?')) {
+        a.addEventListener('click', function(e) {
+          e.preventDefault();
+        });
+      }
+    });
+  }
+
+  // Trap hardware/system Back button so it routes cleanly to the logical parent page
+  function setupSystemBackGuard() {
+    const cur = currentFile();
+    const parent = PARENT_MAP[cur];
+
+    // Push a guard state on sub-pages so hardware Back triggers popstate instead of wandering through old stack
+    if (parent && (!history.state || !history.state.__rfGuard)) {
+      try {
+        history.pushState({ __rfGuard: true, page: cur }, '', location.href);
+      } catch (e) {}
+    }
+  }
+
+  window.addEventListener('popstate', function(e) {
+    const cur = currentFile();
+    const parent = PARENT_MAP[cur];
+    if (parent) {
+      window.__rfGo(parent, true);
+    }
+  });
+
+  document.addEventListener('turbo:load', function() {
+    tagTabLinks();
+    setupSystemBackGuard();
+    if (window.lucide && typeof window.lucide.createIcons === 'function') {
+      window.lucide.createIcons();
+    }
+  });
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function() {
+      tagTabLinks();
+      setupSystemBackGuard();
+    });
+  } else {
+    tagTabLinks();
+    setupSystemBackGuard();
+  }
+})();
+</script>
 </head>
 
 <body class="antialiased">
@@ -117,9 +260,17 @@ body {
     <!-- TOP HEADER -->
     <div class="ios-header p-6 fixed top-0 left-0 right-0 z-[1000] max-w-[450px] mx-auto flex items-center justify-between">
         <div class="flex items-center gap-3">
-            <a href="index.html" class="w-11 h-11 flex items-center justify-center bg-white/10 rounded-full border border-white/20 active:scale-90 transition duration-200">
-                <i data-lucide="arrow-left" class="w-5 h-5 text-white"></i>
-            </a>
+            
+            
+            
+            
+            <button type="button" onclick="goBack()" class="w-11 h-11 flex items-center justify-center bg-white/10 rounded-full border border-white/20 active:scale-90 transition duration-200">
+    <i data-lucide="arrow-left" class="w-5 h-5 text-white"></i>
+</button>
+            
+            
+            
+            
             <h1 class="text-xl font-black text-white tracking-tight">Support Centre</h1>
         </div>
         <h1 class="text-3xl logo-font text-white leading-none">
@@ -222,34 +373,49 @@ body {
 
     </div>
 
-    <!-- BOTTOM NAV -->
-    <div class="fixed bottom-0 left-0 right-0 max-w-[450px] mx-auto bg-white/70 backdrop-blur-3xl border-t border-slate-100/50 px-8 py-6 flex justify-between items-center z-[1500] rounded-t-[2.8rem]">
-        <a href="index.html" class="flex flex-col items-center text-slate-400">
-            <i data-lucide="home" class="w-6 h-6"></i>
-            <span class="text-[10px] font-bold mt-1 uppercase">Home</span>
-        </a>
-        <div class="flex flex-col items-center text-slate-400">
-            <i data-lucide="calendar" class="w-6 h-6"></i>
-            <span class="text-[10px] font-bold mt-1 uppercase">Bookings</span>
+
+<!-- BOTTOM NAV -->
+<div class="fixed bottom-0 left-0 right-0 max-w-[450px] mx-auto bg-white/70 backdrop-blur-3xl border-t border-slate-100/50 px-5 py-5 flex justify-between items-center z-[1500] rounded-t-[2.8rem]">
+
+    <a href="index.html" class="flex flex-col items-center text-slate-400 active:scale-90 transition">
+        <i data-lucide="home" class="w-6 h-6"></i>
+        <span class="text-[10px] font-bold mt-1 uppercase">Home</span>
+    </a>
+
+    <a href="bookings.html" class="flex flex-col items-center text-slate-400 active:scale-90 transition">
+        <i data-lucide="calendar" class="w-6 h-6"></i>
+        <span class="text-[10px] font-bold mt-1 uppercase">Bookings</span>
+    </a>
+
+    <a href="support.html" class="flex flex-col items-center active:scale-90 transition">
+        <div class="support-btn-main w-12 h-12 rounded-2xl flex items-center justify-center -mt-12 mb-1 border-4 border-[#f2f2f7]">
+            <i data-lucide="headset" class="w-6 h-6 text-white stroke-[2.5px]"></i>
         </div>
-        <div class="flex flex-col items-center">
-            <div class="support-btn-main w-12 h-12 rounded-2xl flex items-center justify-center -mt-14 mb-1 border-4 border-[#f2f2f7] active:scale-90 transition duration-300">
-                <i data-lucide="headset" class="w-6 h-6 text-white stroke-[2.5px]"></i>
-            </div>
-            <span class="text-[10px] font-black uppercase text-black">Support</span>
-        </div>
-        <div class="flex flex-col items-center text-slate-400">
-            <i data-lucide="history" class="w-6 h-6"></i>
-            <span class="text-[10px] font-bold mt-1 uppercase">History</span>
-        </div>
-        <div class="flex flex-col items-center text-slate-400">
-            <i data-lucide="user" class="w-6 h-6"></i>
-            <span class="text-[10px] font-bold mt-1 uppercase">Profile</span>
-        </div>
-    </div>
+        <span class="text-[10px] font-black uppercase text-black">Support</span>
+    </a>
+
+    <a href="history.html" class="flex flex-col items-center text-slate-400 active:scale-90 transition">
+        <i data-lucide="history" class="w-6 h-6"></i>
+        <span class="text-[10px] font-bold mt-1 uppercase">History</span>
+    </a>
+
+    <a href="profile.html" class="flex flex-col items-center text-slate-400 active:scale-90 transition">
+        <i data-lucide="user" class="w-6 h-6"></i>
+        <span class="text-[10px] font-bold mt-1 uppercase">Profile</span>
+    </a>
 
 </div>
 
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
 <!-- Logic -->
 <script>
 // FAQ Accordion Function
@@ -274,9 +440,22 @@ function showProfessionalHelp() {
     }, 250);
 }
 
-document.addEventListener("DOMContentLoaded", () => {
+window.__rfOnReady( () => {
     setTimeout(() => { lucide.createIcons(); }, 200);
 });
+
+
+// Back Arrow Navigation
+function goBack() {
+    if (window.history.length > 1) {
+        window.history.back();
+    } else {
+        window.__rfGo("index.html");
+    }
+}
+
+
+
 </script>
 </body>
 </html>
