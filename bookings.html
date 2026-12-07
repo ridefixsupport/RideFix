@@ -409,6 +409,51 @@ function getRiderInfo(b) {
   return { id, lookupKey, name, phone, cached };
 }
 
+function updateLiveMapStatsInPlace(b) {
+  const card = document.querySelector(`[data-booking-id="${CSS.escape(String(b._id))}"]`);
+  if (!card) return false;
+  const iframe = card.querySelector(".live-map-frame iframe");
+  if (!iframe) return false;
+
+  const rider = getRiderCoordinates(b);
+  const customer = getCoordinates(b);
+  if (!rider) return false;
+
+  let distanceText = "Live GPS Active";
+  let estTimeText = "";
+  if (customer) {
+    const distance = distanceMeters(customer, rider);
+    distanceText = distance < 1000
+      ? `${Math.round(distance)} meters away`
+      : `${(distance / 1000).toFixed(2)} km away`;
+    const mins = Math.max(1, Math.round((distance / 1000) / 25 * 60));
+    estTimeText = `~${mins} min`;
+  }
+
+  const distEl = card.querySelector("[data-live-distance]");
+  if (distEl) distEl.textContent = distanceText;
+
+  const etaEl = card.querySelector("[data-live-eta]");
+  if (etaEl && estTimeText) etaEl.textContent = estTimeText;
+
+  const updEl = card.querySelector("[data-live-updated]");
+  if (updEl && rider.updatedAt) {
+    const t = new Date(Number(rider.updatedAt)).toLocaleTimeString("en-IN", {
+      hour: "2-digit", minute: "2-digit", second: "2-digit"
+    });
+    updEl.textContent = `Last GPS update: ${t}`;
+  }
+
+  const routeLink = card.querySelector("[data-full-route-link]");
+  if (routeLink) {
+    routeLink.href = customer
+      ? `https://www.google.com/maps/dir/?api=1&origin=${rider.lat},${rider.lng}&destination=${customer.lat},${customer.lng}`
+      : `https://www.google.com/maps/search/?api=1&query=${rider.lat},${rider.lng}`;
+  }
+
+  return true;
+}
+
 function subscribeRiderLiveLocation(lookupKey) {
   if (!lookupKey || riderLiveListeners[lookupKey]) return;
   riderLiveListeners[lookupKey] = true;
@@ -428,7 +473,23 @@ function subscribeRiderLiveLocation(lookupKey) {
         lng: Number.isFinite(lng) && lng !== 0 ? lng : prev.lng,
         updatedAt: val.updatedAt || val.riderUpdatedAt || prev.updatedAt || null
       };
-      if (latestRawBookings) renderBookings(latestRawBookings);
+      if (!latestRawBookings) return;
+
+      // Update live distance/ETA/timestamp in place without refreshing the map iframe
+      let updatedInPlace = false;
+      Object.entries(latestRawBookings).forEach(([id, rawB]) => {
+        if (!rawB || typeof rawB !== "object") return;
+        const info = getRiderInfo(rawB);
+        if (info.lookupKey === lookupKey) {
+          if (updateLiveMapStatsInPlace({ ...rawB, _id: id })) {
+            updatedInPlace = true;
+          }
+        }
+      });
+
+      if (!updatedInPlace) {
+        renderBookings(latestRawBookings);
+      }
     });
   });
 }
@@ -572,12 +633,12 @@ function trackingHTML(b,current) {
         <div class="distance-pill">
           <div>
             <p class="text-[9px] font-extrabold uppercase tracking-wider text-slate-400">Distance From You</p>
-            <p class="text-base font-extrabold text-emerald-800 mt-0.5">${escapeHTML(distanceText)}</p>
+            <p data-live-distance class="text-base font-extrabold text-emerald-800 mt-0.5">${escapeHTML(distanceText)}</p>
           </div>
           ${estTimeText ? `
             <div class="text-right">
               <p class="text-[9px] font-extrabold uppercase tracking-wider text-slate-400">Est. Time</p>
-              <p class="text-sm font-extrabold text-slate-900 mt-0.5">${escapeHTML(estTimeText)}</p>
+              <p data-live-eta class="text-sm font-extrabold text-slate-900 mt-0.5">${escapeHTML(estTimeText)}</p>
             </div>` : ""}
         </div>
 
@@ -590,9 +651,9 @@ function trackingHTML(b,current) {
           </iframe>
         </div>
 
-        ${updated ? `<p class="track-note">Last GPS update: ${escapeHTML(updated)}</p>` : ""}
+        ${updated ? `<p data-live-updated class="track-note">Last GPS update: ${escapeHTML(updated)}</p>` : `<p data-live-updated class="track-note"></p>`}
 
-        <a class="track-button" href="${fullMapURL}" target="_blank" rel="noopener noreferrer">
+        <a data-full-route-link class="track-button" href="${fullMapURL}" target="_blank" rel="noopener noreferrer">
           <i data-lucide="navigation" class="w-4 h-4"></i> OPEN FULLSCREEN ROUTE MAP
         </a>
       </div>`;
@@ -748,7 +809,7 @@ function renderCard(b) {
   const cancelledHTML=current===-1 ? `<div class="mt-4 rounded-2xl bg-red-50 p-4 text-xs text-red-700 font-bold">This booking has been cancelled.</div>` : "";
   const track=trackingHTML(b,current);
 
-  return `<article class="booking-card">
+  return `<article class="booking-card" data-booking-id="${escapeHTML(b._id || "")}">
     <div class="flex items-start gap-3">
       <div class="w-12 h-12 rounded-2xl bg-black flex items-center justify-center shrink-0"><i data-lucide="wrench" class="w-6 h-6 text-emerald-400"></i></div>
       <div class="flex-1 min-w-0">
@@ -887,6 +948,29 @@ function initBookingsPage() {
       try {
         localStorage.setItem(cacheKey, JSON.stringify(val || {}));
       } catch (e) {}
+      if (val && typeof val === "object" && latestRawBookings && list.children.length > 0) {
+        let onlyCoordsChanged = true;
+        Object.entries(val).forEach(([id, bObj]) => {
+          if (!bObj || typeof bObj !== "object") return;
+          const prevObj = latestRawBookings[id];
+          if (!prevObj) { onlyCoordsChanged = false; return; }
+          const prevRider = getRiderCoordinates(prevObj);
+          const nextRider = getRiderCoordinates(bObj);
+          const sameStep = getStatusText(prevObj) === getStatusText(bObj);
+          const sameOtp = (prevObj.completionOtp ?? "") === (bObj.completionOtp ?? "") && prevObj.completionRequested === bObj.completionRequested;
+          const sameBill = JSON.stringify(prevObj.finalBill || null) === JSON.stringify(bObj.finalBill || null);
+          if (!sameStep || !sameOtp || !sameBill || !prevRider || !nextRider) {
+            onlyCoordsChanged = false;
+          }
+        });
+        if (onlyCoordsChanged) {
+          latestRawBookings = val;
+          Object.entries(val).forEach(([id, bObj]) => {
+            if (bObj && typeof bObj === "object") updateLiveMapStatsInPlace({ ...bObj, _id: id });
+          });
+          return;
+        }
+      }
       renderBookings(val);
     },
     (error) => {
