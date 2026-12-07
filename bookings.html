@@ -278,6 +278,81 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 </nav>
 </div>
 
+
+<!-- CUSTOMER BILL VIEWER MODAL -->
+<div id="cust-invoice-modal" class="hidden fixed inset-0 z-[3000] bg-black/85 backdrop-blur-sm flex items-center justify-center p-3 overflow-y-auto">
+  <div class="w-full max-w-[430px] max-h-[92vh] overflow-y-auto bg-white text-slate-900 rounded-3xl shadow-2xl border border-emerald-500/30 overflow-hidden">
+    <div id="cinv-top-bar" class="h-1.5 bg-amber-500 w-full"></div>
+    <div class="bg-[#0a0f0d] text-white px-5 py-4 flex items-center justify-between">
+      <div>
+        <div class="text-2xl font-black tracking-tight leading-none">Ride<span class="text-emerald-500">Fix</span></div>
+        <div class="text-[8.5px] font-extrabold tracking-[2px] text-emerald-300 mt-1">PREMIUM DOORSTEP VEHICLE CARE</div>
+      </div>
+      <div class="text-right">
+        <span class="inline-block bg-emerald-500/15 border border-emerald-400/50 text-emerald-300 text-[9px] font-extrabold px-2.5 py-1 rounded-md">SERVICE INVOICE</span>
+        <p id="cinv-no" class="text-[11px] font-bold text-white mt-1.5">RF-000000</p>
+        <p id="cinv-date" class="text-[9px] text-slate-400">—</p>
+      </div>
+    </div>
+
+    <div class="p-4 space-y-3.5 text-xs">
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3">
+          <p class="text-[9px] font-extrabold text-emerald-700 uppercase mb-1">Customer Details</p>
+          <p id="cinv-cust-name" class="font-extrabold text-slate-900 truncate">—</p>
+          <p id="cinv-cust-phone" class="text-[11px] text-slate-600 mt-0.5">—</p>
+          <p id="cinv-bike" class="text-[11px] text-slate-600 mt-0.5 truncate">—</p>
+        </div>
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3">
+          <p class="text-[9px] font-extrabold text-emerald-700 uppercase mb-1">Assigned Rider</p>
+          <p id="cinv-rider-name" class="font-extrabold text-slate-900 truncate">—</p>
+          <p id="cinv-rider-phone" class="text-[11px] text-slate-600 mt-0.5">—</p>
+          <p id="cinv-status-txt" class="text-[10px] font-bold text-amber-600 mt-0.5">Unpaid</p>
+        </div>
+      </div>
+
+      <div class="border border-slate-200 rounded-2xl overflow-hidden">
+        <div class="bg-slate-900 text-emerald-400 text-[10px] font-extrabold px-3 py-2 grid grid-cols-12">
+          <span class="col-span-6">PART / SERVICE</span>
+          <span class="col-span-2 text-center">QTY</span>
+          <span class="col-span-4 text-right">AMOUNT</span>
+        </div>
+        <div id="cinv-items-body" class="divide-y divide-slate-100 bg-white"></div>
+      </div>
+
+      <div class="flex items-center justify-between gap-3 pt-1">
+        <div id="cinv-stamp" class="w-24 h-24 rounded-full border-2 border-red-600 bg-red-50 flex flex-col items-center justify-center text-center p-1 shrink-0">
+          <span id="cinv-stamp-top" class="text-[7px] font-extrabold text-red-800 tracking-wider">PAYMENT PENDING</span>
+          <span id="cinv-stamp-mid" class="bg-red-600 text-white text-[8px] font-black px-1.5 py-0.5 rounded my-0.5">UNPAID BILL</span>
+          <span id="cinv-stamp-bot" class="text-[7px] font-extrabold text-red-800">SHARE OTP AFTER PAY</span>
+        </div>
+
+        <div class="flex-1 bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-1.5">
+          <div class="flex justify-between text-[11px] text-slate-600">
+            <span>Parts Subtotal</span>
+            <span id="cinv-parts-sub" class="font-bold">₹0</span>
+          </div>
+          <div class="flex justify-between text-[11px] text-slate-600">
+            <span>Service / Labour</span>
+            <span id="cinv-labour-sub" class="font-bold">₹0</span>
+          </div>
+          <div class="bg-[#0a0f0d] text-white rounded-xl px-3 py-2 flex items-center justify-between mt-1">
+            <span id="cinv-total-lbl" class="text-[10px] font-extrabold text-amber-400">TOTAL DUE</span>
+            <span id="cinv-total-paid" class="text-base font-black">₹0</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex gap-2.5 pt-2">
+        <button type="button" id="close-cinv-btn" class="flex-1 py-3 rounded-xl bg-slate-200 text-slate-800 font-extrabold text-xs">Close</button>
+        <button type="button" id="dl-cinv-pdf-btn" class="flex-[2] py-3 rounded-xl bg-emerald-500 text-black font-extrabold text-xs flex items-center justify-center gap-1.5">
+          <i data-lucide="download" class="w-4 h-4"></i> Download PDF
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <script type="module">
 import {initializeApp, getApp, getApps} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 
@@ -449,7 +524,9 @@ function distanceMeters(a,b) {
 }
 
 function trackingHTML(b,current) {
-  if (current < 1 || current > 3) return "";
+  const otpVal = b.completionOtp ?? b.completionOTP ?? b.serviceOtp ?? b.otp;
+  const otpActive = b.completionRequested === true || (otpVal !== undefined && otpVal !== null && String(otpVal).trim() !== "");
+  if (current < 1 || current > 3 || otpActive) return "";
 
   const rider = getRiderCoordinates(b);
   const customer = getCoordinates(b);
@@ -601,6 +678,55 @@ function renderCard(b) {
   const showOtp=(b.completionRequested === true || current>=3) && current<4 && hasOtpVal;
   let otpHTML="";
 
+  let unpaidBillHTML = "";
+  if (b.finalBill && typeof b.finalBill === "object" && current < 4) {
+    const fb = b.finalBill;
+    const isBillPaid = String(fb.paymentStatus || b.billPaymentStatus || "").toLowerCase() === "paid";
+    const itemsList = Array.isArray(fb.items) ? fb.items : [];
+    const itemsRows = itemsList.map(it => `
+      <div class="flex items-center justify-between text-[11px] py-1 border-b border-slate-100">
+        <span class="font-bold text-slate-700">${escapeHTML(it.name)} <span class="text-slate-400">x${escapeHTML(it.qty)}</span></span>
+        <span class="font-extrabold text-slate-900">₹${escapeHTML(it.total)}</span>
+      </div>
+    `).join("");
+    const labourRow = Number(fb.labourCharge || 0) > 0 ? `
+      <div class="flex items-center justify-between text-[11px] py-1 border-b border-slate-100">
+        <span class="font-bold text-slate-700">Service & Labour</span>
+        <span class="font-extrabold text-slate-900">₹${escapeHTML(fb.labourCharge)}</span>
+      </div>
+    ` : "";
+
+    unpaidBillHTML = `
+      <div class="mt-4 rounded-2xl bg-slate-50 border-2 ${isBillPaid ? "border-emerald-500" : "border-amber-400"} p-4">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <div>
+            <p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Service Invoice #${escapeHTML(fb.invoiceNo || "")}</p>
+            <p class="text-sm font-extrabold text-slate-900">Final Service Bill</p>
+          </div>
+          <span class="px-2.5 py-1 rounded-full text-[10px] font-black uppercase ${isBillPaid ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-700"}">
+            ${isBillPaid ? "PAID ✓" : "UNPAID"}
+          </span>
+        </div>
+        <div class="bg-white rounded-xl p-2.5 border border-slate-200 my-2">
+          ${itemsRows || '<p class="text-[11px] text-slate-500">Doorstep Bike Service</p>'}
+          ${labourRow}
+          <div class="flex items-center justify-between pt-2 mt-1">
+            <span class="text-xs font-extrabold text-slate-800">${isBillPaid ? "Total Amount Paid" : "Total Amount Due"}</span>
+            <span class="text-base font-black ${isBillPaid ? "text-emerald-700" : "text-red-600"}">₹${escapeHTML(fb.totalPaid ?? b.finalAmountDue ?? 0)}</span>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" data-view-bill="${escapeHTML(b._id)}" class="py-2.5 px-3 rounded-xl bg-slate-900 text-white text-[11px] font-extrabold flex items-center justify-center gap-1.5">
+            <i data-lucide="eye" class="w-3.5 h-3.5 text-emerald-400"></i> View Bill
+          </button>
+          <button type="button" data-dl-unpaid="${escapeHTML(b._id)}" class="py-2.5 px-3 rounded-xl bg-emerald-500 text-black text-[11px] font-extrabold flex items-center justify-center gap-1.5">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i> Download PDF
+          </button>
+        </div>
+      </div>
+    `;
+  }
+
   if(showOtp) {
     otpHTML=`<div class="otp-box">
       <div class="flex items-center gap-2"><i data-lucide="shield-check" class="w-5 h-5 text-emerald-400"></i><span class="text-sm font-extrabold">Service Completion OTP</span></div>
@@ -639,6 +765,7 @@ function renderCard(b) {
       ${etaHTML}
       ${stepsHTML}
       ${track}
+      ${unpaidBillHTML}
       ${otpHTML}
     `:cancelledHTML}
   </article>`;
@@ -687,12 +814,10 @@ function renderBookings(data) {
     .map(([id,b])=>({...b,_id:id}))
     .sort((a,b)=>Number(b.timestamp||0)-Number(a.timestamp||0));
 
-  allBookings.forEach(b => {
-    if (b.completionRequested === true && !isCompletedBooking(b) && !hasCompletionOtp(b)) {
-      ensureCompletionOtp(b._id, b);
-    }
-  });
+  // OTP is now generated by the Rider only after creating & sending the Unpaid Bill
 
+  activeBookingsMap = {};
+  allBookings.forEach(b => { activeBookingsMap[b._id] = b; });
   const bookings = allBookings.filter(b => !isCompletedBooking(b));
 
   document.getElementById("booking-count").textContent=
@@ -778,6 +903,125 @@ document.addEventListener("turbo:before-cache", () => {
     activeBookingsUnsub();
     activeBookingsUnsub = null;
   }
+});
+
+let activeBookingsMap = {};
+let activeCustModalBooking = null;
+
+function downloadBookingBillPdf(b) {
+  if (!b || !b.finalBill) return;
+  const fb = b.finalBill;
+  if (fb.pdfDataUri && fb.pdfDataUri.startsWith("data:application/pdf")) {
+    const a = document.createElement("a");
+    a.href = fb.pdfDataUri;
+    a.download = fb.fileName || `RideFix_Bill_${fb.invoiceNo || "Invoice"}.pdf`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+}
+
+function openCustInvoiceModal(b) {
+  if (!b || !b.finalBill) return;
+  activeCustModalBooking = b;
+  const fb = b.finalBill;
+  const isPaid = String(fb.paymentStatus || b.billPaymentStatus || "").toLowerCase() === "paid";
+
+  document.getElementById("cinv-top-bar").className = isPaid ? "h-1.5 bg-emerald-500 w-full" : "h-1.5 bg-amber-500 w-full";
+  document.getElementById("cinv-no").textContent = fb.invoiceNo || "RF-000000";
+  document.getElementById("cinv-date").textContent = fb.dateStr || bookingTime(b);
+  document.getElementById("cinv-cust-name").textContent = fb.customerName || b.customerName || "Customer";
+  document.getElementById("cinv-cust-phone").textContent = fb.customerPhone || (b.userPhone ? "+91 " + b.userPhone : "—");
+  document.getElementById("cinv-bike").textContent = fb.bikeInfo || b.bikeModel || "Bike";
+  document.getElementById("cinv-rider-name").textContent = fb.riderName || b.riderName || "RideFix Rider";
+  document.getElementById("cinv-rider-phone").textContent = fb.riderPhone ? (String(fb.riderPhone).startsWith("+") ? fb.riderPhone : "+91 " + fb.riderPhone) : "—";
+
+  const statusTxt = document.getElementById("cinv-status-txt");
+  statusTxt.textContent = isPaid ? "PAID ✓ (OTP Verified)" : "UNPAID (Awaiting Payment)";
+  statusTxt.className = isPaid ? "text-[10px] font-bold text-emerald-700 mt-0.5" : "text-[10px] font-bold text-red-600 mt-0.5";
+
+  const stamp = document.getElementById("cinv-stamp");
+  const stampTop = document.getElementById("cinv-stamp-top");
+  const stampMid = document.getElementById("cinv-stamp-mid");
+  const stampBot = document.getElementById("cinv-stamp-bot");
+  if (isPaid) {
+    stamp.className = "w-24 h-24 rounded-full border-2 border-emerald-600 bg-emerald-50 flex flex-col items-center justify-center text-center p-1 shrink-0";
+    stampTop.className = "text-[7px] font-extrabold text-emerald-800 tracking-wider";
+    stampTop.textContent = "RIDEFIX VERIFIED";
+    stampMid.className = "bg-emerald-600 text-white text-[8px] font-black px-1.5 py-0.5 rounded my-0.5";
+    stampMid.textContent = "PAYMENT RECEIVED";
+    stampBot.className = "text-[7px] font-extrabold text-emerald-800";
+    stampBot.textContent = "OTP CONFIRMED";
+  } else {
+    stamp.className = "w-24 h-24 rounded-full border-2 border-red-600 bg-red-50 flex flex-col items-center justify-center text-center p-1 shrink-0";
+    stampTop.className = "text-[7px] font-extrabold text-red-800 tracking-wider";
+    stampTop.textContent = "PAYMENT PENDING";
+    stampMid.className = "bg-red-600 text-white text-[8px] font-black px-1.5 py-0.5 rounded my-0.5";
+    stampMid.textContent = "UNPAID BILL";
+    stampBot.className = "text-[7px] font-extrabold text-red-800";
+    stampBot.textContent = "SHARE OTP AFTER PAY";
+  }
+
+  const items = Array.isArray(fb.items) ? fb.items : [];
+  const rows = items.map(it => `
+    <div class="px-3 py-2 grid grid-cols-12 items-center text-[11px]">
+      <span class="col-span-6 font-bold text-slate-800 break-words">${escapeHTML(it.name)}</span>
+      <span class="col-span-2 text-center text-slate-500 font-bold">x${escapeHTML(it.qty)}</span>
+      <span class="col-span-4 text-right font-extrabold text-slate-900">₹${escapeHTML(it.total)}</span>
+    </div>
+  `);
+  const labour = Number(fb.labourCharge || 0);
+  if (labour > 0) {
+    rows.push(`
+      <div class="px-3 py-2 grid grid-cols-12 items-center text-[11px]">
+        <span class="col-span-6 font-bold text-slate-800">Service & Labour</span>
+        <span class="col-span-2 text-center text-slate-500 font-bold">1</span>
+        <span class="col-span-4 text-right font-extrabold text-slate-900">₹${escapeHTML(labour)}</span>
+      </div>
+    `);
+  }
+  if (!rows.length) {
+    rows.push(`
+      <div class="px-3 py-2 grid grid-cols-12 items-center text-[11px]">
+        <span class="col-span-6 font-bold text-slate-800">${escapeHTML(fb.serviceName || serviceName(b))}</span>
+        <span class="col-span-2 text-center text-slate-500 font-bold">1</span>
+        <span class="col-span-4 text-right font-extrabold text-slate-900">₹${escapeHTML(fb.totalPaid ?? 0)}</span>
+      </div>
+    `);
+  }
+
+  document.getElementById("cinv-items-body").innerHTML = rows.join("");
+  const partsSum = items.reduce((s, it) => s + Number(it.total || 0), 0);
+  document.getElementById("cinv-parts-sub").textContent = "₹" + partsSum;
+  document.getElementById("cinv-labour-sub").textContent = "₹" + labour;
+  const totalLbl = document.getElementById("cinv-total-lbl");
+  totalLbl.textContent = isPaid ? "TOTAL PAID" : "TOTAL DUE";
+  totalLbl.className = isPaid ? "text-[10px] font-extrabold text-emerald-400" : "text-[10px] font-extrabold text-amber-400";
+  document.getElementById("cinv-total-paid").textContent = "₹" + (fb.totalPaid ?? b.finalAmountDue ?? 0);
+
+  document.getElementById("cust-invoice-modal").classList.remove("hidden");
+  if (window.lucide) lucide.createIcons();
+}
+
+document.getElementById("close-cinv-btn").addEventListener("click", () => {
+  document.getElementById("cust-invoice-modal").classList.add("hidden");
+});
+
+document.getElementById("dl-cinv-pdf-btn").addEventListener("click", () => {
+  if (activeCustModalBooking) downloadBookingBillPdf(activeCustModalBooking);
+});
+
+list.addEventListener("click", e => {
+  const viewBtn = e.target.closest("button[data-view-bill]");
+  if (viewBtn) {
+    const b = activeBookingsMap[viewBtn.dataset.viewBill];
+    if (b) openCustInvoiceModal(b);
+    return;
+  }
+  const btn = e.target.closest("button[data-dl-unpaid]");
+  if (!btn) return;
+  const b = activeBookingsMap[btn.dataset.dlUnpaid];
+  if (b) downloadBookingBillPdf(b);
 });
 
 window.__rfOnReady(initBookingsPage);
