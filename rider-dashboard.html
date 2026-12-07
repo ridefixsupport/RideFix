@@ -325,7 +325,7 @@ import {initializeApp, getApps} from "https://www.gstatic.com/firebasejs/10.12.0
 import { getFirestore, doc, getDoc }
 from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
-import { getDatabase, ref, onValue, update, get }
+import { getDatabase, ref, onValue, update, get, runTransaction }
 from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
 const firebaseConfig = {
@@ -515,14 +515,25 @@ function startRiderLocationTracking(item) {
       }
 
       try {
-        await update(bookingRef,{
-          riderStatus:nextStatus,
-          riderLocation:{lat,lng,accuracy,updatedAt:now},
-          riderLocationUpdatedAt:now,
-          riderStatusUpdatedAt:now,
-          riderStatusUpdatedBy:phone,
-          ...(distance !== null ? {riderDistanceMeters:Math.round(distance)} : {})
-        });
+        const txResult = await runTransaction(bookingRef, current => {
+          if (!current || typeof current !== "object" || (!current.serviceType && !current.service && !current.serviceName && !current.timestamp && !current.preferredDate)) {
+            return;
+          }
+          return {
+            ...current,
+            riderStatus:nextStatus,
+            riderLocation:{lat,lng,accuracy,updatedAt:now},
+            riderLocationUpdatedAt:now,
+            riderStatusUpdatedAt:now,
+            riderStatusUpdatedBy:phone,
+            ...(distance !== null ? {riderDistanceMeters:Math.round(distance)} : {})
+          };
+        }, { applyLocally: false });
+
+        if (!txResult.committed) {
+          stopRiderLocationTracking();
+          return;
+        }
 
         setLiveGpsIndicator(true);
         showNotice(nextStatus === "arrived"

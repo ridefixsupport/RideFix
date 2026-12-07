@@ -682,7 +682,7 @@ function renderBookings(data) {
   errorBox.classList.add("hidden");
 
   const allBookings=Object.entries(data||{})
-    .filter(([,b])=>b && typeof b==="object" && !Array.isArray(b))
+    .filter(([,b])=>b && typeof b==="object" && !Array.isArray(b) && (b.serviceType || b.service || b.serviceName || b.timestamp || b.preferredDate))
     .map(([id,b])=>({...b,_id:id}))
     .sort((a,b)=>Number(b.timestamp||0)-Number(a.timestamp||0));
 
