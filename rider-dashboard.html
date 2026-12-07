@@ -2,133 +2,432 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>RideFix Rider Dashboard</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#000000">
+<title>Rider Partner | RideFix</title>
 
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://unpkg.com/lucide@latest"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#080b0a;color:#f4f7f5;font-family:'Plus Jakarta Sans',sans-serif}
+html,body{
+  margin:0;
+  min-height:100%;
+  background:#000000;
+  color:#ffffff;
+  font-family:'Plus Jakarta Sans',sans-serif;
+  -webkit-tap-highlight-color:transparent;
+}
+::-webkit-scrollbar{display:none}
 button,input,select{font:inherit}
 button{cursor:pointer}
 .hidden{display:none!important}
-.page{max-width:1100px;margin:auto;padding:20px}
-.header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 0 22px}
-.logo{display:flex;align-items:center;gap:10px;font-size:21px;font-weight:800}
-.logo-icon{width:43px;height:43px;display:grid;place-items:center;border-radius:14px;background:#10b981;color:#06130d}
-.muted{color:#94a39b}
-.card{background:#101613;border:1px solid #24332b;border-radius:20px;padding:20px;margin-bottom:16px}
-.hero{background:linear-gradient(130deg,#123d2b,#101613 65%);border:1px solid #236344;border-radius:24px;padding:25px;margin-bottom:18px}
-.hero h1{font-size:clamp(24px,5vw,34px);font-weight:800;margin:9px 0}
-.pill{display:inline-flex;align-items:center;gap:6px;background:#173c2b;color:#6ee7b7;border:1px solid #276647;border-radius:30px;padding:7px 11px;font-size:12px;font-weight:700}
-.grid-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:18px}
-.stat{background:#101613;border:1px solid #24332b;border-radius:17px;padding:16px}
-.stat-label{font-size:12px;color:#94a39b}
-.stat-number{font-size:26px;font-weight:800;margin-top:8px}
-.section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:15px}
-.section-head h2{font-size:19px;font-weight:800;margin:0}
-.field{width:100%;background:#090e0b;color:#f4f7f5;border:1px solid #2b3931;border-radius:12px;padding:12px;outline:none}
-.field:focus{border-color:#10b981}
-.filters{display:grid;grid-template-columns:1fr 190px;gap:10px;margin-bottom:15px}
-.booking{background:#0c120e;border:1px solid #29382f;border-radius:18px;padding:17px;margin-bottom:13px}
-.booking-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
-.booking-title{font-weight:800;font-size:16px;overflow-wrap:anywhere}
-.booking-id{font-size:12px;color:#91a197;margin-top:5px;overflow-wrap:anywhere}
-.status{font-size:11px;font-weight:800;padding:6px 9px;border-radius:30px;white-space:nowrap;background:#27332c;color:#cbd5ce}
-.status.assigned{background:#173a2a;color:#6ee7b7}
-.status.progress{background:#3b3018;color:#fcd34d}
-.status.completed{background:#173b39;color:#67e8f9}
-.booking-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:17px 0}
-.info-label{font-size:11px;color:#829188;margin-bottom:5px;text-transform:uppercase;letter-spacing:.5px}
-.info-value{font-size:13px;overflow-wrap:anywhere;line-height:1.5}
-.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}
-.btn{border:1px solid #334238;border-radius:11px;padding:10px 13px;background:#18211b;color:white;font-size:12px;font-weight:800;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:7px}
-.btn-primary{background:#10b981;color:#06130d;border-color:#10b981}
-.btn-danger{background:#351a1a;color:#fca5a5;border-color:#673131}
-.btn:disabled{opacity:.5;cursor:not-allowed}
-.empty{text-align:center;padding:38px 15px;color:#94a39b}
-.notice{border-radius:12px;padding:13px;margin-bottom:14px;font-size:13px;line-height:1.5}
-.notice-error{background:#381c1c;color:#fecaca;border:1px solid #713434}
-.notice-info{background:#132b20;color:#a7f3d0;border:1px solid #28563d}
-.profile-row{display:flex;align-items:center;gap:13px}
-.avatar{width:48px;height:48px;border-radius:16px;background:#163c2b;color:#6ee7b7;display:grid;place-items:center;font-size:20px;font-weight:800}
-.footer{text-align:center;color:#66756b;font-size:11px;padding:18px 0 28px}
 
-/* Bottom-Right Live Location Indicator */
+.app-shell{
+  max-width:480px;
+  min-height:100vh;
+  margin:0 auto;
+  background:#f2f2f7;
+  padding-bottom:44px;
+  overflow-x:hidden;
+}
+
+.logo-font{font-weight:900;letter-spacing:-0.05em}
+
+/* Customer-App Signature Dark Obsidian Header */
+.header{
+  position:sticky;
+  top:0;
+  z-index:1200;
+  padding:20px 20px 22px;
+  background:linear-gradient(180deg,#000000 0%,#080d0b 100%);
+  border-radius:0 0 30px 30px;
+  box-shadow:0 12px 30px rgba(0,0,0,0.18);
+}
+
+.refresh-pill{
+  background:rgba(255,255,255,0.09);
+  border:1px solid rgba(255,255,255,0.14);
+  color:#ffffff;
+  border-radius:999px;
+  padding:8px 14px;
+  font-size:11px;
+  font-weight:800;
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  transition:transform 0.15s,background 0.15s;
+}
+.refresh-pill:active{transform:scale(0.96);background:rgba(255,255,255,0.16)}
+
+/* Customer-App Rounded Light Sheet Body */
+.page-content{
+  padding:20px 16px 36px;
+  background:#f2f2f7;
+  color:#111827;
+}
+
+/* Rider Identity Card inside Header / Top */
+.rider-hero-card{
+  background:rgba(255,255,255,0.05);
+  border:1px solid rgba(255,255,255,0.1);
+  border-radius:22px;
+  padding:14px 15px;
+  margin-top:16px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+}
+.avatar{
+  width:46px;
+  height:46px;
+  border-radius:16px;
+  background:#10b981;
+  color:#03150e;
+  display:grid;
+  place-items:center;
+  font-size:19px;
+  font-weight:900;
+  flex-shrink:0;
+}
+.status-chip{
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  background:rgba(16,185,129,0.16);
+  color:#34d399;
+  border:1px solid rgba(16,185,129,0.35);
+  border-radius:999px;
+  padding:4px 10px;
+  font-size:10px;
+  font-weight:800;
+  text-transform:uppercase;
+  letter-spacing:0.04em;
+}
+
+/* 4-Tile Performance Strip */
+.stats-grid{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:8px;
+  margin-bottom:16px;
+}
+.stat-card{
+  background:#ffffff;
+  border:1px solid #e5e7eb;
+  border-radius:20px;
+  padding:13px 8px;
+  text-align:center;
+  box-shadow:0 4px 14px rgba(0,0,0,0.03);
+}
+.stat-num{
+  font-size:21px;
+  font-weight:900;
+  color:#111827;
+  line-height:1.1;
+}
+.stat-lbl{
+  font-size:10px;
+  font-weight:800;
+  color:#6b7280;
+  margin-top:4px;
+  text-transform:uppercase;
+  letter-spacing:0.03em;
+}
+
+/* Segmented Pill Tabs */
+.rf-tabs{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:6px;
+  background:#e5e7eb;
+  padding:5px;
+  border-radius:18px;
+  margin-bottom:12px;
+}
+.rf-tab-pill{
+  border:none;
+  background:transparent;
+  color:#4b5563;
+  border-radius:14px;
+  padding:10px 6px;
+  font-size:11px;
+  font-weight:800;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:5px;
+  transition:all 0.18s ease;
+}
+.rf-tab-pill.active{
+  background:#000000;
+  color:#ffffff;
+  box-shadow:0 4px 12px rgba(0,0,0,0.14);
+}
+.tab-badge{
+  background:rgba(0,0,0,0.08);
+  color:#374151;
+  font-size:10px;
+  font-weight:900;
+  padding:2px 7px;
+  border-radius:999px;
+}
+.rf-tab-pill.active .tab-badge{
+  background:#10b981;
+  color:#03150e;
+}
+
+/* Clean Search Bar */
+.search-wrap{
+  position:relative;
+  margin-bottom:15px;
+}
+.field{
+  width:100%;
+  background:#ffffff;
+  color:#111827;
+  border:1px solid #e5e7eb;
+  border-radius:16px;
+  padding:12px 14px 12px 40px;
+  font-size:13px;
+  font-weight:600;
+  outline:none;
+  box-shadow:0 3px 10px rgba(0,0,0,0.02);
+}
+.field::placeholder{color:#9ca3af}
+.field:focus{
+  border-color:#10b981;
+  box-shadow:0 0 0 3px rgba(16,185,129,0.15);
+}
+
+/* Customer-App Style Order Cards */
+.booking{
+  background:#ffffff;
+  color:#111827;
+  border:1px solid #e5e7eb;
+  border-radius:25px;
+  padding:18px 16px;
+  margin-bottom:14px;
+  box-shadow:0 7px 24px rgba(0,0,0,0.045);
+}
+.booking-top{
+  display:flex;
+  justify-content:space-between;
+  align-items:flex-start;
+  gap:10px;
+}
+.booking-title{
+  font-weight:900;
+  font-size:15.5px;
+  color:#111827;
+  line-height:1.25;
+}
+.booking-id{
+  font-size:10.5px;
+  font-weight:700;
+  color:#9ca3af;
+  margin-top:4px;
+}
+.status{
+  border-radius:100px;
+  padding:6px 10px;
+  font-size:9px;
+  font-weight:800;
+  white-space:nowrap;
+  text-transform:uppercase;
+  letter-spacing:0.04em;
+}
+.status.assigned{background:#d1fae5;color:#047857}
+.status.progress{background:#fef3c7;color:#b45309}
+.status.completed{background:#dbeafe;color:#1d4ed8}
+
+.booking-grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:10px;
+  margin:14px 0;
+  background:#f8fafc;
+  border:1px solid #f1f5f9;
+  border-radius:18px;
+  padding:12px 13px;
+}
+.info-label{
+  font-size:9.5px;
+  font-weight:800;
+  color:#94a3b8;
+  margin-bottom:2px;
+  text-transform:uppercase;
+  letter-spacing:0.05em;
+}
+.info-value{
+  font-size:12.5px;
+  font-weight:700;
+  color:#1e293b;
+  overflow-wrap:anywhere;
+  line-height:1.4;
+}
+
+.actions{
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap;
+  margin-top:12px;
+}
+.btn{
+  border:1px solid #e2e8f0;
+  border-radius:14px;
+  padding:11px 14px;
+  background:#f8fafc;
+  color:#0f172a;
+  font-size:12px;
+  font-weight:800;
+  text-decoration:none;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  transition:transform 0.15s;
+}
+.btn:active{transform:scale(0.97)}
+.btn-primary{
+  background:#10b981;
+  color:#03150e;
+  border-color:#10b981;
+  flex:1;
+  min-width:155px;
+  box-shadow:0 6px 16px rgba(16,185,129,0.24);
+}
+.btn-danger{
+  background:#fee2e2;
+  color:#b91c1c;
+  border-color:#fecaca;
+}
+.btn:disabled{opacity:0.5;cursor:not-allowed;box-shadow:none}
+
+.pill{
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  background:#d1fae5;
+  color:#047857;
+  border-radius:999px;
+  padding:7px 13px;
+  font-size:11px;
+  font-weight:800;
+}
+
+.empty{
+  text-align:center;
+  padding:36px 20px;
+  color:#6b7280;
+  background:#ffffff;
+  border-radius:25px;
+  border:1px solid #e5e7eb;
+  font-size:12.5px;
+  box-shadow:0 6px 20px rgba(0,0,0,0.03);
+}
+
+.notice{
+  border-radius:18px;
+  padding:13px 15px;
+  margin-bottom:14px;
+  font-size:12px;
+  font-weight:700;
+  line-height:1.5;
+}
+.notice-error{background:#fee2e2;color:#b91c1c;border:1px solid #fecaca}
+.notice-info{background:#ecfdf5;color:#047857;border:1px solid #a7f3d0}
+
+.footer{
+  text-align:center;
+  color:#9ca3af;
+  font-size:10.5px;
+  font-weight:700;
+  padding:14px 0 24px;
+}
+
+/* Live GPS Floating Badge */
 .live-gps-badge{
   position:fixed;
-  right:18px;
-  bottom:20px;
+  right:16px;
+  bottom:18px;
   z-index:9999;
   display:inline-flex;
   align-items:center;
-  gap:9px;
-  background:#0c291d;
-  color:#6ee7b7;
+  gap:8px;
+  background:#000000;
+  color:#34d399;
   border:1.5px solid #10b981;
   border-radius:999px;
-  padding:10px 15px;
-  font-size:12px;
+  padding:10px 16px;
+  font-size:11px;
   font-weight:800;
-  box-shadow:0 10px 28px rgba(16,185,129,.35);
+  box-shadow:0 10px 26px rgba(0,0,0,0.32);
 }
 .live-gps-dot{
-  width:10px;
-  height:10px;
+  width:9px;
+  height:9px;
   border-radius:50%;
   background:#10b981;
-  box-shadow:0 0 0 0 rgba(16,185,129,.8);
   animation:gpsPulse 1.5s infinite;
 }
 @keyframes gpsPulse{
-  0%{box-shadow:0 0 0 0 rgba(16,185,129,.75)}
+  0%{box-shadow:0 0 0 0 rgba(16,185,129,0.75)}
   70%{box-shadow:0 0 0 10px rgba(16,185,129,0)}
   100%{box-shadow:0 0 0 0 rgba(16,185,129,0)}
 }
 
-@media(max-width:650px){
-.page{padding:13px}
-.grid-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
-.stat{padding:13px}
-.stat-number{font-size:23px}
-.hero{padding:20px}
-.card{padding:15px}
-.filters{grid-template-columns:1fr}
-.booking-grid{grid-template-columns:1fr 1fr;gap:13px}
-.header{padding-top:8px}
-}
-
-/* BILL & OTP COMPLETION MODAL */
+/* Customer-App Inspired Bill & OTP Modal */
 .rf-modal-backdrop{
-  position:fixed;inset:0;z-index:10000;
-  background:rgba(2,6,4,0.88);
-  backdrop-filter:blur(10px);
-  -webkit-backdrop-filter:blur(10px);
-  display:flex;align-items:center;justify-content:center;
-  padding:14px;overflow-y:auto;
+  position:fixed;
+  inset:0;
+  z-index:10000;
+  background:rgba(0,0,0,0.78);
+  backdrop-filter:blur(8px);
+  -webkit-backdrop-filter:blur(8px);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:12px;
+  overflow-y:auto;
 }
 .rf-modal-card{
-  width:100%;max-width:520px;max-height:92vh;overflow-y:auto;
-  background:#0c1310;border:1px solid #234937;border-radius:22px;
-  padding:20px;box-shadow:0 24px 60px rgba(0,0,0,0.75);
+  width:100%;
+  max-width:440px;
+  max-height:92vh;
+  overflow-y:auto;
+  background:#ffffff !important;
+  color:#111827 !important;
+  border-radius:28px;
+  overflow:hidden;
+  box-shadow:0 24px 60px rgba(0,0,0,0.45);
 }
 .part-row{
-  display:grid;grid-template-columns:1fr 64px 86px 34px;gap:7px;align-items:center;
+  display:grid;
+  grid-template-columns:1fr 58px 80px 34px;
+  gap:6px;
+  align-items:center;
   margin-bottom:8px;
 }
 .part-row input{
-  background:#070c09;border:1px solid #25382e;color:#f4f7f5;
-  border-radius:10px;padding:9px 10px;font-size:12px;width:100%;outline:none;
+  background:#f8fafc !important;
+  border:1.5px solid #e2e8f0 !important;
+  color:#111827 !important;
+  border-radius:11px;
+  padding:8px 9px;
+  font-size:12px;
+  font-weight:700;
+  width:100%;
+  outline:none;
 }
-.part-row input:focus{border-color:#10b981;}
-@media(max-width:440px){
-  .part-row{grid-template-columns:1fr 56px 76px 32px;gap:5px;}
-  .part-row input{padding:8px 7px;font-size:11px;}
+.part-row input:focus{
+  background:#ffffff !important;
+  border-color:#10b981 !important;
 }
 </style>
 <meta name="turbo-cache-control" content="no-preview"/>
@@ -161,255 +460,194 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   navigator.serviceWorker.register('./sw.js').catch(function(){});
 }
 </script>
-<script>
-(function() {
-  const TAB_PAGES = ['index.html', 'bookings.html', 'support.html', 'history.html', 'profile.html'];
-  const PARENT_MAP = {
-    'bookings.html': 'index.html',
-    'support.html': 'index.html',
-    'history.html': 'index.html',
-    'profile.html': 'index.html',
-    'settings.html': 'profile.html',
-    'service1.html': 'index.html',
-    'service2.html': 'index.html',
-    'service3.html': 'index.html',
-    'booking1.html': 'service1.html',
-    'booking2.html': 'service2.html',
-    'booking3.html': 'service3.html',
-    'payment1.html': 'booking1.html',
-    'payment2.html': 'booking2.html',
-    'rider-form.html': 'rider-login.html'
-  };
-
-  function currentFile() {
-    const p = location.pathname.split('/').pop() || 'index.html';
-    return p.split('?')[0].split('#')[0] || 'index.html';
-  }
-
-  function cleanFile(url) {
-    if (!url) return '';
-    return String(url).split('/').pop().split('?')[0].split('#')[0];
-  }
-
-  // Override __rfGo so tab switches replace history instead of piling up duplicates
-  window.__rfGo = function(url, forceReplace) {
-    if (!url) return;
-    const targetFile = cleanFile(url);
-    const curFile = currentFile();
-    if (targetFile === curFile && url === curFile) return;
-
-    const isTabSwitch = TAB_PAGES.includes(curFile) && TAB_PAGES.includes(targetFile);
-    const action = (forceReplace || isTabSwitch) ? 'replace' : 'advance';
-
-    if (window.Turbo && typeof window.Turbo.visit === 'function') {
-      window.Turbo.visit(url, { action: action });
-    } else if (action === 'replace') {
-      window.location.replace(url);
-    } else {
-      window.location.href = url;
-    }
-  };
-
-  // Mark bottom-nav / tab links with data-turbo-action="replace" dynamically
-  function tagTabLinks() {
-    const curFile = currentFile();
-    document.querySelectorAll('a[href]').forEach(function(a) {
-      const href = a.getAttribute('href') || '';
-      const targetFile = cleanFile(href);
-      if (TAB_PAGES.includes(targetFile)) {
-        a.setAttribute('data-turbo-action', 'replace');
-      }
-      if (targetFile === curFile && !href.includes('#') && !href.includes('?')) {
-        a.addEventListener('click', function(e) {
-          e.preventDefault();
-        });
-      }
-    });
-  }
-
-  // Trap hardware/system Back button so it routes cleanly to the logical parent page
-  function setupSystemBackGuard() {
-    const cur = currentFile();
-    const parent = PARENT_MAP[cur];
-
-    // Push a guard state on sub-pages so hardware Back triggers popstate instead of wandering through old stack
-    if (parent && (!history.state || !history.state.__rfGuard)) {
-      try {
-        history.pushState({ __rfGuard: true, page: cur }, '', location.href);
-      } catch (e) {}
-    }
-  }
-
-  window.addEventListener('popstate', function(e) {
-    const cur = currentFile();
-    const parent = PARENT_MAP[cur];
-    if (parent) {
-      window.__rfGo(parent, true);
-    }
-  });
-
-  document.addEventListener('turbo:load', function() {
-    tagTabLinks();
-    setupSystemBackGuard();
-    if (window.lucide && typeof window.lucide.createIcons === 'function') {
-      window.lucide.createIcons();
-    }
-  });
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', function() {
-      tagTabLinks();
-      setupSystemBackGuard();
-    });
-  } else {
-    tagTabLinks();
-    setupSystemBackGuard();
-  }
-})();
-</script>
 </head>
 
 <body>
-<div class="page">
+<div class="app-shell">
 
 <header class="header">
-  <div class="logo">
-    <div class="logo-icon"><i data-lucide="bike"></i></div>
-    <span>Ride<span style="color:#10b981">Fix</span>
-      <span style="font-size:11px;color:#94a39b;display:block;font-weight:600">RIDER PARTNER</span>
-    </span>
+  <div class="flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-2xl bg-emerald-500 text-black flex items-center justify-center shadow-lg shadow-emerald-500/20">
+        <i data-lucide="bike" class="w-5 h-5"></i>
+      </div>
+      <div>
+        <h1 class="text-2xl logo-font text-white leading-none">
+          Ride<span class="text-emerald-500">Fix</span>
+        </h1>
+        <p class="text-[9px] text-emerald-400 font-extrabold uppercase tracking-[2.5px] mt-1">
+          Rider Partner
+        </p>
+      </div>
+    </div>
+
+    <button class="refresh-pill" id="refreshBtn" type="button">
+      <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-emerald-400"></i>
+      <span>Refresh</span>
+    </button>
   </div>
-  <button class="btn" id="refreshBtn" type="button">
-    <i data-lucide="refresh-cw" width="15"></i> Refresh
-  </button>
+
+  <!-- Compact Rider Profile Inside Obsidian Header -->
+  <div class="rider-hero-card">
+    <div class="flex items-center gap-3 min-w-0">
+      <div class="avatar" id="avatar">R</div>
+      <div class="min-w-0">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span id="riderName" class="text-base font-extrabold text-white truncate">Rider</span>
+          <span class="status-chip" id="riderStatus">Approved</span>
+        </div>
+        <p id="profilePhone" class="text-xs font-semibold text-white/60 mt-0.5">—</p>
+        <p id="riderNumber" class="text-[10px] font-extrabold text-emerald-400 uppercase tracking-wider mt-0.5">Rider ID: —</p>
+        <span id="profileName" class="hidden"></span>
+        <span id="profileId" class="hidden"></span>
+      </div>
+    </div>
+  </div>
 </header>
 
-<div id="notice" class="notice notice-info">Checking your rider account...</div>
+<main class="page-content">
 
-<section id="dashboard" class="hidden">
+  <div id="notice" class="notice notice-info">Checking your rider account...</div>
 
-  <div class="hero">
-    <span class="pill"><i data-lucide="shield-check" width="14"></i> VERIFIED RIDER PORTAL</span>
-    <h1>Hello, <span id="riderName">Rider</span> 👋</h1>
-    <p class="muted" style="margin:0 0 15px">Manage your assigned jobs and update your service progress.</p>
-    <div style="display:flex;gap:9px;flex-wrap:wrap">
-      <span class="pill" id="riderNumber">Rider ID: —</span>
-      <span class="pill" id="riderStatus">Approved</span>
-    </div>
-  </div>
+  <section id="dashboard" class="hidden">
 
-  <div class="grid-stats">
-    <div class="stat"><div class="stat-label">Total Assigned</div><div class="stat-number" id="totalJobs">0</div></div>
-    <div class="stat"><div class="stat-label">New Jobs</div><div class="stat-number" id="newJobs">0</div></div>
-    <div class="stat"><div class="stat-label">In Progress</div><div class="stat-number" id="progressJobs">0</div></div>
-    <div class="stat"><div class="stat-label">Completed</div><div class="stat-number" id="completedJobs">0</div></div>
-  </div>
-
-  <section class="card">
-    <div class="section-head">
-      <h2>My Profile</h2>
-      <i data-lucide="user-round" color="#10b981"></i>
-    </div>
-    <div class="profile-row">
-      <div class="avatar" id="avatar">R</div>
-      <div style="min-width:0">
-        <div id="profileName" style="font-weight:800">Rider</div>
-        <div class="muted" id="profilePhone" style="font-size:13px;margin-top:5px">—</div>
-        <div class="muted" id="profileId" style="font-size:12px;margin-top:4px">—</div>
+    <!-- 4 Quick Stats -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-num" id="totalJobs">0</div>
+        <div class="stat-lbl">Total</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" id="newJobs" style="color:#059669">0</div>
+        <div class="stat-lbl">New</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" id="progressJobs" style="color:#d97706">0</div>
+        <div class="stat-lbl">Active</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" id="completedJobs" style="color:#2563eb">0</div>
+        <div class="stat-lbl">Done</div>
       </div>
     </div>
-  </section>
 
-  <section class="card">
-    <div class="section-head">
-      <h2>My Bookings</h2>
-      <span id="bookingCount" class="pill">0 bookings</span>
+    <!-- Segmented Tabs -->
+    <div class="rf-tabs">
+      <button type="button" class="rf-tab-pill active" data-tab="assigned">
+        <span>New</span>
+        <span class="tab-badge" id="tabCountAssigned">0</span>
+      </button>
+      <button type="button" class="rf-tab-pill" data-tab="progress">
+        <span>In Progress</span>
+        <span class="tab-badge" id="tabCountProgress">0</span>
+      </button>
+      <button type="button" class="rf-tab-pill" data-tab="completed">
+        <span>Completed</span>
+        <span class="tab-badge" id="tabCountCompleted">0</span>
+      </button>
     </div>
 
-    <div class="filters">
-      <input id="searchInput" class="field" type="search" placeholder="Search booking, customer, phone...">
-      <select id="statusFilter" class="field">
-        <option value="assigned" selected>New / Assigned</option>
-        <option value="progress">In Progress</option>
-        <option value="completed">Completed</option>
-      </select>
+    <select id="statusFilter" class="hidden">
+      <option value="assigned" selected>New / Assigned</option>
+      <option value="progress">In Progress</option>
+      <option value="completed">Completed</option>
+    </select>
+    <span id="bookingCount" class="hidden">0 bookings</span>
+
+    <!-- Search Input -->
+    <div class="search-wrap">
+      <i data-lucide="search" class="w-4 h-4 text-gray-400" style="position:absolute;left:14px;top:50%;transform:translateY(-50%)"></i>
+      <input id="searchInput" class="field" type="search" placeholder="Search customer, bike, or mobile...">
     </div>
 
+    <!-- Booking Cards List -->
     <div id="bookingList"><div class="empty">Loading bookings...</div></div>
+
   </section>
-</section>
 
-<div class="footer">RIDEFIX PARTNER PORTAL · Built for riders. Designed for the road.</div>
+  <div class="footer">RIDEFIX PARTNER PORTAL</div>
+</main>
+
 </div>
 
-<!-- Bottom-Right Live Location Indicator -->
-<div id="liveGpsBadge" class="live-gps-badge hidden" title="Live location is being shared with customer">
+<!-- Floating Live GPS Indicator -->
+<div id="liveGpsBadge" class="live-gps-badge hidden">
   <span class="live-gps-dot"></span>
-  <i data-lucide="navigation" width="15"></i>
-  <span>LIVE GPS</span>
+  <i data-lucide="navigation" class="w-3.5 h-3.5"></i>
+  <span>LIVE GPS ACTIVE</span>
 </div>
 
-
-<!-- BILL GENERATOR & OTP COMPLETION MODAL -->
+<!-- CUSTOMER-APP INSPIRED BILL & OTP COMPLETION MODAL -->
 <div id="billOtpModal" class="rf-modal-backdrop hidden">
   <div class="rf-modal-card">
-    <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #1e3328;padding-bottom:13px;margin-bottom:15px">
+    <div style="height:5px;background:#10b981;width:100%"></div>
+    <div style="background:#080d0b;color:#ffffff;padding:16px 18px;display:flex;align-items:center;justify-content:space-between">
       <div>
-        <div style="font-weight:900;font-size:19px;letter-spacing:-0.4px;color:#fff">Ride<span style="color:#10b981">Fix</span> <span style="font-size:13px;font-weight:700;color:#cbd5e1">Service Invoice</span></div>
-        <div style="font-size:11px;color:#8fa398">Parts bhara, OTP verify kara — Bill direct customer chya History madhe save hoil</div>
+        <div class="text-xl logo-font text-white leading-none">Ride<span class="text-emerald-500">Fix</span> <span class="text-xs font-bold text-emerald-400 ml-1">Service Bill</span></div>
+        <p class="text-[10px] text-white/60 font-semibold mt-1">1. Send Unpaid Bill · 2. Verify OTP & Mark Paid</p>
       </div>
-      <button type="button" id="closeBillModalBtn" class="btn" style="padding:7px 10px">✕</button>
+      <button type="button" id="closeBillModalBtn" class="w-8 h-8 rounded-full bg-white/10 text-white flex items-center justify-center text-sm font-bold">✕</button>
     </div>
 
-    <div style="background:#080d0b;border:1px solid #1d3026;border-radius:14px;padding:12px;margin-bottom:14px;font-size:12px;display:grid;grid-template-columns:1fr 1fr;gap:8px">
-      <div><span style="color:#7e9187;font-size:10px;display:block">CUSTOMER</span><strong id="bmCustName">—</strong></div>
-      <div><span style="color:#7e9187;font-size:10px;display:block">CUSTOMER MOBILE</span><strong id="bmCustPhone">—</strong></div>
-      <div><span style="color:#7e9187;font-size:10px;display:block">BIKE / REG NO</span><strong id="bmBikeInfo">—</strong></div>
-      <div><span style="color:#7e9187;font-size:10px;display:block">RIDER (NAME & NO)</span><strong id="bmRiderInfo">—</strong></div>
-    </div>
+    <div style="padding:16px">
+      <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:16px;padding:11px 12px;margin-bottom:12px;font-size:12px;display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <div><span style="color:#64748b;font-size:9.5px;font-weight:800;display:block">CUSTOMER</span><strong id="bmCustName" style="color:#0f172a">—</strong></div>
+        <div><span style="color:#64748b;font-size:9.5px;font-weight:800;display:block">MOBILE</span><strong id="bmCustPhone" style="color:#0f172a">—</strong></div>
+        <div><span style="color:#64748b;font-size:9.5px;font-weight:800;display:block">BIKE / REG NO</span><strong id="bmBikeInfo" style="color:#0f172a">—</strong></div>
+        <div><span style="color:#64748b;font-size:9.5px;font-weight:800;display:block">RIDER</span><strong id="bmRiderInfo" style="color:#059669">—</strong></div>
+      </div>
 
-    <div style="margin-bottom:14px">
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
-        <span style="font-size:12px;font-weight:800;color:#6ee7b7;text-transform:uppercase;letter-spacing:.5px">Parts & Service Charges</span>
-        <button type="button" id="addPartRowBtn" class="btn btn-primary" style="padding:6px 11px;font-size:11px">+ Add Part</button>
+      <div id="bmStageBanner" style="background:#ecfdf5;border:1px solid #a7f3d0;border-radius:12px;padding:8px 11px;margin-bottom:12px;font-size:11px;font-weight:800;color:#047857">
+        STEP 1: Create & Send Unpaid Bill to Customer
       </div>
-      <div style="display:grid;grid-template-columns:1fr 64px 86px 34px;gap:7px;font-size:10px;color:#7e9187;font-weight:700;padding:0 2px 5px">
-        <span>PART / ITEM NAME</span>
-        <span>QTY</span>
-        <span>PRICE (₹)</span>
-        <span></span>
-      </div>
-      <div id="partsContainer"></div>
-    </div>
 
-    <div style="background:#080d0b;border:1px solid #1d3026;border-radius:14px;padding:12px;margin-bottom:14px">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px">
-        <span style="font-size:12px;color:#9eb0a6">Service / Labour Charge (₹)</span>
-        <input id="bmLabourCharge" type="number" min="0" value="0" style="width:110px;background:#0c1410;border:1px solid #283c32;color:#fff;border-radius:9px;padding:7px 10px;font-size:13px;font-weight:700;text-align:right">
+      <div id="bmPartsSection" style="margin-bottom:12px">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+          <span style="font-size:10.5px;font-weight:800;color:#047857;text-transform:uppercase;letter-spacing:.5px">Parts & Service Items</span>
+          <button type="button" id="addPartRowBtn" class="btn btn-primary" style="padding:6px 11px;font-size:11px;min-width:auto;flex:0">+ Add Part</button>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 58px 80px 34px;gap:6px;font-size:9.5px;color:#64748b;font-weight:800;padding:0 2px 4px">
+          <span>PART NAME</span>
+          <span>QTY</span>
+          <span>PRICE (₹)</span>
+          <span></span>
+        </div>
+        <div id="partsContainer"></div>
       </div>
-      <div style="display:flex;align-items:center;justify-content:space-between;border-top:1px dashed #23382d;padding-top:9px">
-        <span style="font-size:14px;font-weight:800;color:#fff">TOTAL AMOUNT PAID</span>
-        <span id="bmTotalAmount" style="font-size:20px;font-weight:800;color:#10b981">₹0</span>
-      </div>
-    </div>
 
-    <div style="background:#10241b;border:1.5px solid #10b981;border-radius:14px;padding:13px;margin-bottom:15px">
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
-        <label for="bmOtpInput" style="font-size:12px;font-weight:800;color:#6ee7b7">CUSTOMER COMPLETION OTP *</label>
-        <span id="bmOtpLiveStatus" style="font-size:10px;font-weight:700;color:#6ee7b7">OTP Generated ✓</span>
+      <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:16px;padding:11px 12px;margin-bottom:12px">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px">
+          <span style="font-size:12px;font-weight:700;color:#475569">Service / Labour Charge (₹)</span>
+          <input id="bmLabourCharge" type="number" min="0" value="0" style="width:105px;background:#ffffff;border:1.5px solid #cbd5e1;color:#0f172a;border-radius:10px;padding:6px 9px;font-size:13px;font-weight:800;text-align:right">
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;border-top:1px dashed #cbd5e1;padding-top:8px">
+          <span id="bmTotalLabel" style="font-size:13px;font-weight:900;color:#0f172a">TOTAL BILL AMOUNT</span>
+          <span id="bmTotalAmount" style="font-size:20px;font-weight:900;color:#059669">₹0</span>
+        </div>
       </div>
-      <input id="bmOtpInput" type="tel" maxlength="6" inputmode="numeric" placeholder="Enter 6-digit OTP"
-        style="width:100%;background:#060c09;border:1px solid #2b5943;color:#10b981;border-radius:11px;padding:12px;font-size:18px;font-weight:800;letter-spacing:6px;text-align:center;outline:none">
-      <p style="font-size:11px;color:#9cb3a7;margin:7px 0 0;line-height:1.4">
-        Customer chya app madhe (Home / Bookings / History kontyahihi tab var) 6-digit OTP pop-up disel.
-      </p>
-    </div>
 
-    <div style="display:flex;gap:10px;flex-wrap:wrap">
-      <button type="button" id="cancelBillModalBtn" class="btn" style="flex:1">Cancel</button>
-      <button type="button" id="submitBillAndOtpBtn" class="btn btn-primary" style="flex:2;padding:13px">
-        <i data-lucide="check-circle-2" width="16"></i> Verify OTP & Send Bill to Customer
-      </button>
+      <!-- Stage 2: Completion OTP Section -->
+      <div id="bmOtpSection" class="hidden" style="background:#000000;color:#ffffff;border-radius:18px;padding:14px;margin-bottom:13px">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+          <label for="bmOtpInput" style="font-size:11px;font-weight:800;color:#34d399;letter-spacing:0.04em">CUSTOMER COMPLETION OTP *</label>
+          <span id="bmOtpLiveStatus" style="font-size:10px;font-weight:800;color:#34d399">OTP Sent ✓</span>
+        </div>
+        <input id="bmOtpInput" type="tel" maxlength="6" inputmode="numeric" placeholder="Enter 6-digit OTP"
+          style="width:100%;background:rgba(255,255,255,0.08);border:1.5px solid #10b981;color:#34d399;border-radius:12px;padding:11px;font-size:22px;font-weight:900;letter-spacing:7px;text-align:center;outline:none">
+        <p style="font-size:10.5px;color:rgba(255,255,255,0.65);margin:8px 0 0;line-height:1.4">
+          Ask the customer to share the 6-digit OTP shown on their <b>My Bookings</b> screen after payment.
+        </p>
+      </div>
+
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" id="sendUnpaidBillBtn" class="btn btn-primary" style="width:100%;padding:13px;font-size:13px">
+          <i data-lucide="send" class="w-4 h-4"></i> Send Unpaid Bill to Customer
+        </button>
+        <button type="button" id="submitBillAndOtpBtn" class="btn btn-primary hidden" style="width:100%;padding:13px;font-size:13px">
+          <i data-lucide="check-circle-2" class="w-4 h-4"></i> Verify OTP & Send Paid Bill
+        </button>
+      </div>
+      <button type="button" id="cancelBillModalBtn" class="btn" style="width:100%;margin-top:8px;justify-content:center;background:#f1f5f9">Close</button>
     </div>
   </div>
 </div>
@@ -734,7 +972,7 @@ function renderBookings() {
     $("bookingList").innerHTML = `
       <div class="empty">
         <div style="font-size:34px;margin-bottom:10px">📭</div>
-        <div style="font-weight:800;color:#e5ece7;margin-bottom:6px">${emptyLabel}</div>
+        <div style="font-weight:800;color:#0f172a;margin-bottom:6px;font-size:15px">${emptyLabel}</div>
         <div>Bookings in this section will appear here automatically.</div>
       </div>`;
     return;
@@ -773,11 +1011,24 @@ function renderBookings() {
           <i data-lucide="play" width="14"></i> Start Job
         </button>`;
     } else if (status === "progress") {
-      actionButtons = `
-        <button class="btn btn-primary" data-action="complete" data-key="${safeId}"
-          ${busyBookings.has(item.path) ? "disabled" : ""}>
-          <i data-lucide="check-circle" width="14"></i> Request Completion OTP
-        </button>`;
+      const hasUnpaidBillSent = Boolean(
+        (b.finalBill && typeof b.finalBill === "object") ||
+        String(b.billPaymentStatus || "").toLowerCase() === "unpaid"
+      );
+      if (!hasUnpaidBillSent) {
+        actionButtons = `
+          <button class="btn btn-primary" data-action="complete" data-key="${safeId}"
+            ${busyBookings.has(item.path) ? "disabled" : ""}>
+            <i data-lucide="file-plus-2" width="14"></i> Create & Send Unpaid Bill
+          </button>`;
+      } else {
+        actionButtons = `
+          <button class="btn btn-primary" data-action="complete" data-key="${safeId}"
+            style="background:#0f172a;border-color:#0f172a;color:#34d399;box-shadow:0 8px 20px rgba(15,23,42,0.2)"
+            ${busyBookings.has(item.path) ? "disabled" : ""}>
+            <i data-lucide="shield-check" width="14"></i> Send OTP & Complete Order
+          </button>`;
+      }
     } else {
       actionButtons = `<span class="pill"><i data-lucide="check" width="13"></i> Job Finished</span>`;
     }
@@ -1111,17 +1362,45 @@ async function openBillAndOtpModal(item) {
   $("bmRiderInfo").textContent = `${rName} (+91 ${phone})`;
 
   $("partsContainer").innerHTML = "";
-  addPartRow("", 1, "");
-  $("bmLabourCharge").value = "0";
+  const existingBill = (b && b.finalBill && typeof b.finalBill === "object") ? b.finalBill : null;
+  if (existingBill && Array.isArray(existingBill.items) && existingBill.items.length > 0) {
+    existingBill.items.forEach(it => addPartRow(it.name || "", it.qty || 1, it.unitPrice ?? ""));
+    $("bmLabourCharge").value = String(existingBill.labourCharge || 0);
+  } else {
+    addPartRow("", 1, "");
+    $("bmLabourCharge").value = existingBill ? String(existingBill.labourCharge || 0) : "0";
+  }
   $("bmOtpInput").value = "";
-  $("bmOtpLiveStatus").textContent = "Generating OTP...";
-  $("bmOtpLiveStatus").style.color = "#fcd34d";
   recalculateBillTotal();
+
+  const hasUnpaidBillSent = Boolean(
+    existingBill || String(b.billPaymentStatus || "").toLowerCase() === "unpaid"
+  );
+
+  if (!hasUnpaidBillSent) {
+    // STAGE 1: Only Create & Send Unpaid Bill (NO OTP sent yet)
+    $("bmStageBanner").textContent = "STEP 1: Create & Send Unpaid Bill to Customer";
+    $("bmStageBanner").style.color = "#047857";$("bmStageBanner").style.background = "#ecfdf5";$("bmStageBanner").style.borderColor = "#a7f3d0";
+    $("bmOtpSection").classList.add("hidden");
+    $("sendUnpaidBillBtn").classList.remove("hidden");
+    $("submitBillAndOtpBtn").classList.add("hidden");
+    $("billOtpModal").classList.remove("hidden");
+    lucide.createIcons();
+    return;
+  }
+
+  // STAGE 2: Unpaid Bill was already sent earlier -> Now send OTP & verify to mark PAID!
+  $("bmStageBanner").textContent = "STEP 2: OTP Sent to Customer — Enter OTP to Send Paid Bill";
+  $("bmStageBanner").style.color = "#b45309";$("bmStageBanner").style.background = "#fffbeb";$("bmStageBanner").style.borderColor = "#fde68a";
+  $("bmOtpSection").classList.remove("hidden");
+  $("sendUnpaidBillBtn").classList.add("hidden");
+  $("submitBillAndOtpBtn").classList.remove("hidden");
+  $("bmOtpLiveStatus").textContent = "Sending OTP to customer...";
+  $("bmOtpLiveStatus").style.color = "#b45309";
 
   $("billOtpModal").classList.remove("hidden");
   lucide.createIcons();
 
-  // Generate OTP directly in Firebase if not already generated — so customer sees OTP EVEN IF they are not on bookings.html!
   try {
     const tx = await runTransaction(bookingRef, current => {
       if (!current || typeof current !== "object") return;
@@ -1139,12 +1418,13 @@ async function openBillAndOtpModal(item) {
     }, { applyLocally: false });
 
     if (tx.committed) {
+      stopRiderLocationTracking();
       $("bmOtpLiveStatus").textContent = "OTP Sent to Customer ✓";
-      $("bmOtpLiveStatus").style.color = "#6ee7b7";
+      $("bmOtpLiveStatus").style.color = "#047857";
     }
   } catch (err) {
-    console.error("Failed to generate OTP:", err);
-    $("bmOtpLiveStatus").textContent = "OTP Request Error";
+    console.error("Failed to send OTP:", err);
+    $("bmOtpLiveStatus").textContent = "OTP Send Error";
     $("bmOtpLiveStatus").style.color = "#fca5a5";
   }
 }
@@ -1248,9 +1528,16 @@ function generateRideFixBillPdf(billPayload) {
   doc.setTextColor(51, 65, 85);
   doc.text(`Rider Mobile: +91 ${billPayload.riderPhone}`, 112, 77);
   doc.text(`Rider ID: ${billPayload.riderId}`, 112, 83.5);
-  doc.setTextColor(5, 150, 105);
-  doc.setFont("helvetica", "bold");
-  doc.text("Status: OTP Verified & Completed", 112, 90);
+  const isPaid = billPayload.isPaid === true;
+  if (isPaid) {
+    doc.setTextColor(5, 150, 105);
+    doc.setFont("helvetica", "bold");
+    doc.text("Status: PAID (OTP Verified)", 112, 90);
+  } else {
+    doc.setTextColor(217, 119, 6);
+    doc.setFont("helvetica", "bold");
+    doc.text("Status: UNPAID (Awaiting Payment)", 112, 90);
+  }
 
   // Parts & Service Table
   doc.setFont("helvetica", "bold");
@@ -1313,27 +1600,48 @@ function generateRideFixBillPdf(billPayload) {
 
   const finalY = (doc.lastAutoTable ? doc.lastAutoTable.finalY : 150) + 10;
 
-  // Circular Double-Border Stamp Seal: PAYMENT RECEIVED
+  // Circular Double-Border Stamp Seal: PAYMENT RECEIVED (Green) or UNPAID BILL (Red)
   const stampX = 48;
   const stampY = finalY + 19;
-  doc.setDrawColor(5, 150, 105);
-  doc.setFillColor(236, 253, 245);
-  doc.setLineWidth(0.9);
-  doc.circle(stampX, stampY, 17, "FD");
-  doc.setLineWidth(0.35);
-  doc.circle(stampX, stampY, 14.8, "S");
+  if (isPaid) {
+    doc.setDrawColor(5, 150, 105);
+    doc.setFillColor(236, 253, 245);
+    doc.setLineWidth(0.9);
+    doc.circle(stampX, stampY, 17, "FD");
+    doc.setLineWidth(0.35);
+    doc.circle(stampX, stampY, 14.8, "S");
 
-  doc.setFillColor(5, 150, 105);
-  doc.rect(stampX - 15.2, stampY - 3.6, 30.4, 7.2, "F");
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(6.6);
-  doc.setTextColor(255, 255, 255);
-  doc.text("PAYMENT RECEIVED", stampX, stampY + 1.1, { align: "center" });
+    doc.setFillColor(5, 150, 105);
+    doc.rect(stampX - 15.2, stampY - 3.6, 30.4, 7.2, "F");
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(6.6);
+    doc.setTextColor(255, 255, 255);
+    doc.text("PAYMENT RECEIVED", stampX, stampY + 1.1, { align: "center" });
 
-  doc.setFontSize(5.8);
-  doc.setTextColor(4, 120, 87);
-  doc.text("RIDEFIX VERIFIED", stampX, stampY - 6.5, { align: "center" });
-  doc.text("OTP CONFIRMED", stampX, stampY + 8.5, { align: "center" });
+    doc.setFontSize(5.8);
+    doc.setTextColor(4, 120, 87);
+    doc.text("RIDEFIX VERIFIED", stampX, stampY - 6.5, { align: "center" });
+    doc.text("OTP CONFIRMED", stampX, stampY + 8.5, { align: "center" });
+  } else {
+    doc.setDrawColor(220, 38, 38);
+    doc.setFillColor(254, 242, 242);
+    doc.setLineWidth(0.9);
+    doc.circle(stampX, stampY, 17, "FD");
+    doc.setLineWidth(0.35);
+    doc.circle(stampX, stampY, 14.8, "S");
+
+    doc.setFillColor(220, 38, 38);
+    doc.rect(stampX - 15.2, stampY - 3.6, 30.4, 7.2, "F");
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(7.2);
+    doc.setTextColor(255, 255, 255);
+    doc.text("UNPAID BILL", stampX, stampY + 1.2, { align: "center" });
+
+    doc.setFontSize(5.8);
+    doc.setTextColor(185, 28, 28);
+    doc.text("PAYMENT PENDING", stampX, stampY - 6.5, { align: "center" });
+    doc.text("PAY RIDER & SHARE OTP", stampX, stampY + 8.5, { align: "center" });
+  }
 
   // Financial Summary Box
   const partsSubtotal = billPayload.items.reduce((s, it) => s + it.total, 0);
@@ -1355,8 +1663,8 @@ function generateRideFixBillPdf(billPayload) {
   doc.roundedRect(108, finalY + 20, 86, 16, 2.5, 2.5, "F");
   doc.setFont("helvetica", "bold");
   doc.setFontSize(9.5);
-  doc.setTextColor(52, 211, 153);
-  doc.text("TOTAL AMOUNT PAID", 114, finalY + 30);
+  doc.setTextColor(isPaid ? 52 : 251, isPaid ? 211 : 191, isPaid ? 153 : 36);
+  doc.text(isPaid ? "TOTAL AMOUNT PAID" : "TOTAL AMOUNT DUE", 114, finalY + 30);
   doc.setFontSize(13.5);
   doc.setTextColor(255, 255, 255);
   doc.text(`Rs. ${billPayload.grandTotal.toFixed(2)}`, 188, finalY + 30.2, { align: "right" });
@@ -1373,7 +1681,7 @@ function generateRideFixBillPdf(billPayload) {
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8);
   doc.setTextColor(100, 116, 139);
-  doc.text("Digitally generated Service Invoice verified via customer OTP.", 16, 276.5);
+  doc.text(isPaid ? "Digitally generated Service Invoice verified via customer OTP." : "Proforma Service Bill — Share OTP with rider after payment to mark PAID.", 16, 276.5);
 
   doc.setFont("helvetica", "bold");
   doc.setFontSize(8.5);
@@ -1386,7 +1694,6 @@ function generateRideFixBillPdf(billPayload) {
 
   const fileName = `RideFix_Bill_${billPayload.invoiceNo}.pdf`;
   const pdfDataUri = doc.output("datauristring");
-  doc.save(fileName);
   return { doc, fileName, pdfDataUri };
 }
 
@@ -1395,6 +1702,95 @@ $("bmLabourCharge").addEventListener("input", recalculateBillTotal);
 $("closeBillModalBtn").addEventListener("click", closeBillAndOtpModal);
 $("cancelBillModalBtn").addEventListener("click", closeBillAndOtpModal);
 
+$("sendUnpaidBillBtn").addEventListener("click", async () => {
+  if (!activeModalItem) return;
+  const item = activeModalItem;
+  const bookingRef = ref(rtdb, item.path);
+
+  const unpaidBtn = $("sendUnpaidBillBtn");
+  unpaidBtn.disabled = true;
+  unpaidBtn.textContent = "Sending Unpaid Bill...";
+
+  try {
+    const latestSnapshot = await get(bookingRef);
+    const latest = latestSnapshot.exists() ? (latestSnapshot.val() || {}) : item.data;
+
+    const { items, partsSum, labour, grandTotal } = recalculateBillTotal();
+    const now = Date.now();
+    const existingBill = (latest.finalBill && typeof latest.finalBill === "object") ? latest.finalBill : {};
+    const invoiceNo = existingBill.invoiceNo || ("RF-" + String(now).slice(-6));
+    const dateStr = new Date(now).toLocaleString("en-IN", {
+      day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit"
+    });
+
+    const custName = getCustomerName(latest);
+    const rawCustPhone = getCustomerPhone(latest);
+    const cust10 = cleanDigits(rawCustPhone).slice(-10);
+    const bikeModel = field(latest, ["bikeModel", "vehicleModel", "bike", "vehicle"], "Bike");
+    const regNo = field(latest, ["registrationNumber", "vehicleNumber", "bikeNumber", "registration"], "");
+    const bikeInfo = regNo ? `${bikeModel} (${regNo})` : bikeModel;
+    const serviceName = getService(latest);
+    const riderName = (riderData && riderData.name) ? riderData.name : "RideFix Rider";
+    const riderId = (riderData && riderData.riderNumber) ? riderData.riderNumber : "RF-PARTNER";
+    const bookingId = field(latest, ["bookingId", "id"], item.id);
+
+    const { fileName, pdfDataUri } = generateRideFixBillPdf({
+      invoiceNo,
+      dateStr,
+      customerName: custName,
+      customerPhone: cust10 ? `+91 ${cust10}` : rawCustPhone,
+      bikeInfo,
+      serviceName,
+      riderName,
+      riderPhone: phone,
+      riderId,
+      bookingId,
+      items,
+      labour,
+      grandTotal,
+      isPaid: false
+    });
+
+    const billRecord = {
+      invoiceNo,
+      fileName,
+      dateStr,
+      customerName: custName,
+      customerPhone: cust10 ? `+91 ${cust10}` : rawCustPhone,
+      bikeInfo,
+      serviceName,
+      bookingId,
+      items,
+      partsTotal: partsSum,
+      labourCharge: labour,
+      totalPaid: grandTotal,
+      paymentStatus: "unpaid",
+      riderName,
+      riderPhone: phone,
+      riderId,
+      pdfDataUri,
+      generatedAt: now
+    };
+
+    await update(bookingRef, {
+      finalBill: billRecord,
+      billPaymentStatus: "unpaid",
+      finalAmountDue: grandTotal,
+      unpaidBillSentAt: now
+    });
+
+    closeBillAndOtpModal();
+    showNotice(`Unpaid Bill (${invoiceNo}) sent to customer! Tap 'Send OTP & Complete Order' once payment is collected.`);
+  } catch (err) {
+    console.error("Failed to send unpaid bill:", err);
+    alert("Error sending unpaid bill: " + (err.message || "Check connection"));
+  } finally {
+    unpaidBtn.disabled = false;
+    unpaidBtn.innerHTML = '<i data-lucide="send" width="16"></i> Send Unpaid Bill to Customer';
+    lucide.createIcons();
+  }
+});
+
 $("submitBillAndOtpBtn").addEventListener("click", async () => {
   if (!activeModalItem) return;
   const item = activeModalItem;
@@ -1402,7 +1798,7 @@ $("submitBillAndOtpBtn").addEventListener("click", async () => {
 
   const enteredOtp = cleanDigits($("bmOtpInput").value);
   if (!enteredOtp || enteredOtp.length < 4) {
-    alert("Krupaya customer chya app madhla Completion OTP taka.");
+    alert("Please enter the Completion OTP shown on the customer's app.");
     $("bmOtpInput").focus();
     return;
   }
@@ -1424,7 +1820,7 @@ $("submitBillAndOtpBtn").addEventListener("click", async () => {
     );
 
     if (!savedOtp || enteredOtp !== savedOtp) {
-      alert("Chukicha OTP! Krupaya customer chya screen varil barobar OTP taka.");
+      alert("Incorrect OTP! Please enter the exact OTP shown on the customer's screen.");
       return;
     }
 
@@ -1459,7 +1855,8 @@ $("submitBillAndOtpBtn").addEventListener("click", async () => {
       bookingId,
       items,
       labour,
-      grandTotal
+      grandTotal,
+      isPaid: true
     });
 
     const billRecord = {
@@ -1475,6 +1872,7 @@ $("submitBillAndOtpBtn").addEventListener("click", async () => {
       partsTotal: partsSum,
       labourCharge: labour,
       totalPaid: grandTotal,
+      paymentStatus: "paid",
       riderName,
       riderPhone: phone,
       riderId,
@@ -1492,26 +1890,62 @@ $("submitBillAndOtpBtn").addEventListener("click", async () => {
       riderStatusUpdatedAt: completedAt,
       riderStatusUpdatedBy: phone,
       finalBill: billRecord,
+      billPaymentStatus: "paid",
       finalAmountPaid: grandTotal
     });
 
     stopRiderLocationTracking();
     closeBillAndOtpModal();
     $("statusFilter").value = "completed";
-    showNotice(`OTP Verified! Service Invoice (${invoiceNo}) customer chya History tab madhe pathavli aahe.`);
+    showNotice(`OTP Verified! Service Invoice (${invoiceNo}) has been sent to the customer's History tab.`);
   } catch (error) {
     console.error("Completion & Bill save failed:", error);
     alert("Error completing order: " + (error.message || "Check internet & Firebase rules."));
   } finally {
     submitBtn.disabled = false;
-    submitBtn.innerHTML = '<i data-lucide="check-circle-2" width="16"></i> Verify OTP & Send Bill to Customer';
+    submitBtn.innerHTML = '<i data-lucide="check-circle-2" width="16"></i> Verify OTP & Send Paid Bill';
     lucide.createIcons();
     renderBookings();
   }
 });
 
+
+// Sync pill tabs with #statusFilter select seamlessly
+document.querySelectorAll('.rf-tab-pill').forEach(tab => {
+  tab.addEventListener('click', () => {
+    const val = tab.dataset.tab;
+    const sel = $('statusFilter');
+    if (sel) {
+      sel.value = val;
+      sel.dispatchEvent(new Event('change'));
+    }
+    document.querySelectorAll('.rf-tab-pill').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+  });
+});
+
+// Keep pill counts & active state synced whenever stats/filter change
+const origUpdateStats = updateStats;
+updateStats = function() {
+  origUpdateStats();
+  const n1 = $('tabCountAssigned');
+  const n2 = $('tabCountProgress');
+  const n3 = $('tabCountCompleted');
+  if (n1) n1.textContent = $('newJobs').textContent;
+  if (n2) n2.textContent = $('progressJobs').textContent;
+  if (n3) n3.textContent = $('completedJobs').textContent;
+
+  const curFilter = $('statusFilter') ? $('statusFilter').value : 'assigned';
+  document.querySelectorAll('.rf-tab-pill').forEach(t => {
+    t.classList.toggle('active', t.dataset.tab === curFilter);
+  });
+};
+
 lucide.createIcons();
 initializeDashboard();
 </script>
+
+
+
 </body>
 </html>
