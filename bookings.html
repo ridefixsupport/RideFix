@@ -597,7 +597,8 @@ function renderCard(b) {
   }).join("");
 
   const otp=b.completionOtp ?? b.completionOTP ?? b.serviceOtp ?? b.otp;
-  const showOtp=current>=3 && current<4 && otp!==undefined && otp!==null && String(otp).trim()!=="";
+  const hasOtpVal = otp!==undefined && otp!==null && String(otp).trim()!=="";
+  const showOtp=(b.completionRequested === true || current>=3) && current<4 && hasOtpVal;
   let otpHTML="";
 
   if(showOtp) {
