@@ -323,11 +323,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
       </div>
 
       <div class="flex items-center justify-between gap-3 pt-1">
-        <div id="cinv-stamp" class="w-24 h-24 rounded-full border-2 border-red-600 bg-red-50 flex flex-col items-center justify-center text-center p-1 shrink-0">
-          <span id="cinv-stamp-top" class="text-[7px] font-extrabold text-red-800 tracking-wider">PAYMENT PENDING</span>
-          <span id="cinv-stamp-mid" class="bg-red-600 text-white text-[8px] font-black px-1.5 py-0.5 rounded my-0.5">UNPAID BILL</span>
-          <span id="cinv-stamp-bot" class="text-[7px] font-extrabold text-red-800">SHARE OTP AFTER PAY</span>
-        </div>
+        <div id="cinv-stamp" class="w-24 h-24 flex items-center justify-center shrink-0"></div>
 
         <div class="flex-1 bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-1.5">
           <div class="flex justify-between text-[11px] text-slate-600">
@@ -994,6 +990,153 @@ document.addEventListener("turbo:before-cache", () => {
 let activeBookingsMap = {};
 let activeCustModalBooking = null;
 
+
+function createRubberStampSVG(isPaid) {
+  const color = isPaid ? "#059669" : "#dc2626";
+  const mainText = isPaid ? "PAID" : "UNPAID";
+  const topArcText = isPaid ? "RIDEFIX OFFICIAL • RIDEFIX OFFICIAL •" : "PAYMENT PENDING • PAYMENT PENDING •";
+  const botArcText = isPaid ? "OTP VERIFIED • AUTHENTIC •" : "SHARE OTP AFTER PAYMENT •";
+
+  // Build wavy/scalloped seal path around center (100,100)
+  const cx = 100, cy = 100, lobes = 24, rOuter = 94, rInner = 87;
+  let d = "";
+  const steps = lobes * 8;
+  for (let i = 0; i <= steps; i++) {
+    const a = (i / steps) * Math.PI * 2;
+    const wave = Math.sin(a * lobes);
+    const r = rInner + ((wave + 1) / 2) * (rOuter - rInner);
+    const x = (cx + r * Math.cos(a)).toFixed(2);
+    const y = (cy + r * Math.sin(a)).toFixed(2);
+    d += (i === 0 ? "M" : "L") + x + "," + y;
+  }
+  d += "Z";
+
+  const uid = "rfstamp_" + (isPaid ? "paid" : "unpaid") + "_" + Math.floor(Math.random() * 100000);
+  return `
+    <svg viewBox="0 0 200 200" class="w-24 h-24 shrink-0 select-none" style="transform:rotate(-15deg);filter:drop-shadow(0 2px 4px rgba(0,0,0,0.08));">
+      <defs>
+        <path id="${uid}_top" d="M 32,100 A 68,68 0 1,1 168,100" />
+        <path id="${uid}_bot" d="M 168,100 A 68,68 0 1,1 32,100" />
+        <filter id="${uid}_grunge">
+          <feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="2" result="noise"/>
+          <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.6" xChannelSelector="R" yChannelSelector="G"/>
+        </filter>
+      </defs>
+      <g filter="url(#${uid}_grunge)">
+        <path d="${d}" fill="none" stroke="${color}" stroke-width="5.5" stroke-linejoin="round"/>
+        <circle cx="100" cy="100" r="81" fill="none" stroke="${color}" stroke-width="2"/>
+        <path d="M 48,74 A 56,56 0 0,1 152,74" fill="none" stroke="${color}" stroke-width="2.6" stroke-linecap="round"/>
+        <path d="M 48,126 A 56,56 0 0,0 152,126" fill="none" stroke="${color}" stroke-width="2.6" stroke-linecap="round"/>
+
+        <text fill="${color}" font-size="11.2" font-weight="900" font-family="Arial,sans-serif" letter-spacing="1.6">
+          <textPath href="#${uid}_top" startOffset="50%" text-anchor="middle">${topArcText}</textPath>
+        </text>
+        <text fill="${color}" font-size="10.2" font-weight="900" font-family="Arial,sans-serif" letter-spacing="1.4">
+          <textPath href="#${uid}_bot" startOffset="50%" text-anchor="middle">${botArcText}</textPath>
+        </text>
+
+        <text x="100" y="111" text-anchor="middle" fill="${color}" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="${isPaid ? '33' : '27'}" letter-spacing="2.5">
+          ${mainText}
+        </text>
+      </g>
+    </svg>
+  `;
+}
+
+function generateRubberStampDataURL(isPaid) {
+  const size = 360;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  const color = isPaid ? "#059669" : "#dc2626";
+  const cx = size / 2, cy = size / 2;
+
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate((-15 * Math.PI) / 180);
+
+  // Scalloped wavy outer seal
+  const lobes = 24, rOuter = 166, rInner = 154, steps = lobes * 10;
+  ctx.beginPath();
+  for (let i = 0; i <= steps; i++) {
+    const a = (i / steps) * Math.PI * 2;
+    const r = rInner + ((Math.sin(a * lobes) + 1) / 2) * (rOuter - rInner);
+    const x = r * Math.cos(a);
+    const y = r * Math.sin(a);
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 9;
+  ctx.stroke();
+
+  // Inner thin circle
+  ctx.beginPath();
+  ctx.arc(0, 0, 144, 0, Math.PI * 2);
+  ctx.lineWidth = 3.5;
+  ctx.stroke();
+
+  // Curved inner arcs above and below center text
+  ctx.beginPath();
+  ctx.arc(0, 0, 98, (-152 * Math.PI) / 180, (-28 * Math.PI) / 180);
+  ctx.lineWidth = 4.5;
+  ctx.lineCap = "round";
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(0, 0, 98, (28 * Math.PI) / 180, (152 * Math.PI) / 180);
+  ctx.lineWidth = 4.5;
+  ctx.lineCap = "round";
+  ctx.stroke();
+
+  // Curved text helper
+  function drawCurvedText(str, radius, startAngle, endAngle, bottom) {
+    ctx.font = "900 18px Arial, sans-serif";
+    ctx.fillStyle = color;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    const chars = str.split("");
+    const step = (endAngle - startAngle) / Math.max(1, chars.length - 1);
+    chars.forEach((ch, idx) => {
+      const ang = startAngle + idx * step;
+      ctx.save();
+      ctx.rotate(ang);
+      if (bottom) {
+        ctx.translate(0, radius);
+        ctx.rotate(Math.PI);
+      } else {
+        ctx.translate(0, -radius);
+      }
+      ctx.fillText(ch, 0, 0);
+      ctx.restore();
+    });
+  }
+
+  drawCurvedText(isPaid ? "RIDEFIX OFFICIAL • VERIFIED" : "PAYMENT PENDING • UNPAID", 122, -1.25, 1.25, false);
+  drawCurvedText(isPaid ? "AUTHENTIC • PAID IN FULL" : "PAY & SHARE OTP", 122, 1.15, -1.15, true);
+
+  // Center bold text
+  ctx.font = isPaid ? "900 56px Arial, sans-serif" : "900 46px Arial, sans-serif";
+  ctx.fillStyle = color;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(isPaid ? "PAID" : "UNPAID", 0, 4);
+
+  // Subtle grunge speckles
+  ctx.fillStyle = "#ffffff";
+  for (let i = 0; i < 240; i++) {
+    const gx = (Math.sin(i * 78.233) * 0.5) * 320;
+    const gy = (Math.cos(i * 45.164) * 0.5) * 320;
+    const gw = (i % 3) + 1;
+    ctx.fillRect(gx, gy, gw, 1.4);
+  }
+
+  ctx.restore();
+  return canvas.toDataURL("image/png");
+}
+
 function savePdfToDevice(dataUri, fileName) {
   if (window.Android && typeof window.Android.saveBase64File === "function") {
     window.Android.saveBase64File(dataUri, fileName, "application/pdf");
@@ -1011,26 +1154,109 @@ function savePdfToDevice(dataUri, fileName) {
 function downloadBookingBillPdf(b) {
   if (!b || !b.finalBill) return;
   const fb = b.finalBill;
+  const isPaid = String(fb.paymentStatus || b.billPaymentStatus || "").toLowerCase() === "paid";
   const fileName = fb.fileName || `RideFix_Bill_${fb.invoiceNo || "Invoice"}.pdf`;
 
-  if (fb.pdfDataUri && fb.pdfDataUri.startsWith("data:application/pdf")) {
-    savePdfToDevice(fb.pdfDataUri, fileName);
-    return;
-  }
-
-  // Fallback: generate PDF dynamically using jsPDF if pdfDataUri is not saved in DB
   if (window.jspdf && window.jspdf.jsPDF) {
     const { jsPDF } = window.jspdf;
     const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+
+    doc.setFillColor(255, 255, 255);
+    doc.rect(0, 0, 210, 297, "F");
+    doc.setDrawColor(220, 228, 224);
+    doc.setLineWidth(0.45);
+    doc.roundedRect(10, 10, 190, 277, 4, 4, "S");
+
+    if (isPaid) doc.setFillColor(16, 185, 129);
+    else doc.setFillColor(245, 158, 11);
+    doc.rect(10, 10, 190, 3.5, "F");
+
+    doc.setFillColor(10, 15, 13);
+    doc.rect(10, 13.5, 190, 36, "F");
+
     doc.setFont("helvetica", "bold");
-    doc.setFontSize(20);
-    doc.text("RideFix Service Invoice", 16, 22);
-    doc.setFontSize(10);
+    doc.setFontSize(28);
+    doc.setTextColor(255, 255, 255);
+    doc.text("Ride", 18, 32);
+    doc.setTextColor(16, 185, 129);
+    doc.text("Fix", 39.5, 32);
+
+    doc.setFontSize(8.5);
+    doc.setTextColor(167, 243, 208);
+    doc.text("PREMIUM DOORSTEP VEHICLE CARE", 18, 38.5);
+
+    doc.setFillColor(18, 44, 34);
+    doc.setDrawColor(16, 185, 129);
+    doc.roundedRect(142, 18.5, 50, 8.5, 2.5, 2.5, "FD");
+    doc.setFontSize(10.5);
+    doc.setTextColor(52, 211, 153);
+    doc.text("SERVICE INVOICE", 167, 24.1, { align: "center" });
+
+    doc.setFontSize(9);
+    doc.setTextColor(255, 255, 255);
+    doc.text(`Invoice No: ${fb.invoiceNo || "RF-000000"}`, 192, 33.5, { align: "right" });
     doc.setFont("helvetica", "normal");
-    doc.text(`Invoice No: ${fb.invoiceNo || "RF-000000"}`, 16, 30);
-    doc.text(`Customer: ${fb.customerName || b.customerName || "Customer"}`, 16, 36);
-    doc.text(`Service: ${fb.serviceName || serviceName(b)}`, 16, 42);
-    doc.text(`Total Amount: Rs. ${fb.totalPaid ?? b.finalAmountDue ?? 0}`, 16, 50);
+    doc.setFontSize(8.5);
+    doc.setTextColor(203, 213, 225);
+    doc.text(`Date: ${fb.dateStr || bookingTime(b)}`, 192, 39, { align: "right" });
+
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(10);
+    doc.setTextColor(15, 23, 42);
+    doc.text(`Customer: ${fb.customerName || b.customerName || "Customer"}`, 16, 62);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(9);
+    doc.text(`Mobile: ${fb.customerPhone || (b.userPhone ? "+91 " + b.userPhone : "—")}`, 16, 68);
+    doc.text(`Vehicle: ${fb.bikeInfo || b.bikeModel || "Bike"}`, 16, 74);
+    doc.text(`Service: ${fb.serviceName || serviceName(b)}`, 16, 80);
+
+    const items = Array.isArray(fb.items) ? fb.items : [];
+    const labour = Number(fb.labourCharge || 0);
+    const partsSum = items.reduce((s, it) => s + Number(it.total || 0), 0);
+    const grandTotal = Number(fb.totalPaid ?? b.finalAmountDue ?? (partsSum + labour));
+
+    const tableRows = items.map((it, idx) => [
+      String(idx + 1).padStart(2, "0"),
+      it.name,
+      String(it.qty),
+      `Rs. ${Number(it.unitPrice || 0).toFixed(2)}`,
+      `Rs. ${Number(it.total || 0).toFixed(2)}`
+    ]);
+    if (labour > 0) {
+      tableRows.push([String(tableRows.length + 1).padStart(2, "0"), "Service & Labour Charges", "1", `Rs. ${labour.toFixed(2)}`, `Rs. ${labour.toFixed(2)}`]);
+    }
+    if (!tableRows.length) {
+      tableRows.push(["01", fb.serviceName || serviceName(b), "1", `Rs. ${grandTotal.toFixed(2)}`, `Rs. ${grandTotal.toFixed(2)}`]);
+    }
+
+    doc.autoTable({
+      startY: 90,
+      head: [["#", "PART / SERVICE DESCRIPTION", "QTY", "RATE", "AMOUNT"]],
+      body: tableRows,
+      theme: "grid",
+      headStyles: { fillColor: [10, 15, 13], textColor: [52, 211, 153], fontStyle: "bold", fontSize: 8.8 },
+      bodyStyles: { fontSize: 9.2, textColor: [30, 41, 59] },
+      margin: { left: 16, right: 16 }
+    });
+
+    const finalY = (doc.lastAutoTable ? doc.lastAutoTable.finalY : 140) + 10;
+
+    // Add wavy rubber stamp PNG into PDF
+    try {
+      const stampImg = generateRubberStampDataURL(isPaid);
+      doc.addImage(stampImg, "PNG", 26, finalY - 2, 42, 42);
+    } catch (e) {}
+
+    doc.setFillColor(10, 15, 13);
+    doc.roundedRect(108, finalY + 12, 86, 18, 2.5, 2.5, "F");
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(9.5);
+    doc.setTextColor(isPaid ? 52 : 251, isPaid ? 211 : 191, isPaid ? 153 : 36);
+    doc.text(isPaid ? "TOTAL PAID" : "TOTAL DUE", 114, finalY + 23);
+    doc.setFontSize(13);
+    doc.setTextColor(255, 255, 255);
+    doc.text(`Rs. ${grandTotal.toFixed(2)}`, 188, finalY + 23.2, { align: "right" });
+
     const dataUri = doc.output("datauristring");
     savePdfToDevice(dataUri, fileName);
   }
@@ -1056,26 +1282,7 @@ function openCustInvoiceModal(b) {
   statusTxt.className = isPaid ? "text-[10px] font-bold text-emerald-700 mt-0.5" : "text-[10px] font-bold text-red-600 mt-0.5";
 
   const stamp = document.getElementById("cinv-stamp");
-  const stampTop = document.getElementById("cinv-stamp-top");
-  const stampMid = document.getElementById("cinv-stamp-mid");
-  const stampBot = document.getElementById("cinv-stamp-bot");
-  if (isPaid) {
-    stamp.className = "w-24 h-24 rounded-full border-2 border-emerald-600 bg-emerald-50 flex flex-col items-center justify-center text-center p-1 shrink-0";
-    stampTop.className = "text-[7px] font-extrabold text-emerald-800 tracking-wider";
-    stampTop.textContent = "RIDEFIX VERIFIED";
-    stampMid.className = "bg-emerald-600 text-white text-[8px] font-black px-1.5 py-0.5 rounded my-0.5";
-    stampMid.textContent = "PAYMENT RECEIVED";
-    stampBot.className = "text-[7px] font-extrabold text-emerald-800";
-    stampBot.textContent = "OTP CONFIRMED";
-  } else {
-    stamp.className = "w-24 h-24 rounded-full border-2 border-red-600 bg-red-50 flex flex-col items-center justify-center text-center p-1 shrink-0";
-    stampTop.className = "text-[7px] font-extrabold text-red-800 tracking-wider";
-    stampTop.textContent = "PAYMENT PENDING";
-    stampMid.className = "bg-red-600 text-white text-[8px] font-black px-1.5 py-0.5 rounded my-0.5";
-    stampMid.textContent = "UNPAID BILL";
-    stampBot.className = "text-[7px] font-extrabold text-red-800";
-    stampBot.textContent = "SHARE OTP AFTER PAY";
-  }
+  stamp.innerHTML = createRubberStampSVG(isPaid);
 
   const items = Array.isArray(fb.items) ? fb.items : [];
   const rows = items.map(it => `
