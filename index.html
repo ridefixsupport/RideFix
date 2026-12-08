@@ -332,6 +332,160 @@ html, body {
     font-size: 18px;
   }
 }
+
+/* COMPACT HORIZONTAL OIL STRIP + FULL-SCREEN CATALOG SHEET */
+.oil-h-scroll {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding-bottom: 4px;
+  -webkit-overflow-scrolling: touch;
+}
+.oil-h-card {
+  flex: 0 0 156px;
+  scroll-snap-align: start;
+  background: #ffffff;
+  border: 1.5px solid rgba(16, 185, 129, 0.35);
+  border-radius: 22px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.06);
+  transition: transform 0.18s ease;
+}
+.oil-h-card:active {
+  transform: scale(0.97);
+}
+.oil-h-img {
+  width: 100%;
+  aspect-ratio: 5 / 4;
+  height: auto;
+  object-fit: contain;
+  border-radius: 14px;
+  background: #0b1210;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+/* Single Oil Detail Popup Modal */
+#oil-detail-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 100001;
+  background: rgba(0, 0, 0, 0.82);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: none;
+  align-items: flex-end;
+  justify-content: center;
+}
+#oil-detail-modal.open {
+  display: flex;
+}
+.oil-detail-sheet {
+  width: 100%;
+  max-width: 450px;
+  max-height: 88dvh;
+  background: #ffffff;
+  color: #111827;
+  border-radius: 30px 30px 0 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 -14px 42px rgba(0, 0, 0, 0.5);
+  animation: sheetSlideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.oil-grade-pill {
+  display: inline-block;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: #047857;
+  background: #d1fae5;
+  padding: 3px 7px;
+  border-radius: 999px;
+  margin-top: 8px;
+  width: fit-content;
+}
+.oil-h-title {
+  color: #111827;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.3;
+  margin-top: 5px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.oil-h-price {
+  color: #047857;
+  font-size: 17px;
+  font-weight: 900;
+  margin-top: 6px;
+}
+
+/* Slide-up All Oils Sheet */
+#oils-catalog-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 100000;
+  background: rgba(0, 0, 0, 0.78);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: none;
+  align-items: flex-end;
+  justify-content: center;
+}
+#oils-catalog-modal.open {
+  display: flex;
+}
+.oils-sheet {
+  width: 100%;
+  max-width: 450px;
+  height: 90dvh;
+  background: #f2f2f7;
+  border-radius: 30px 30px 0 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.45);
+  animation: sheetSlideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes sheetSlideUp {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+.grade-chip {
+  flex: 0 0 auto;
+  padding: 7px 13px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  background: #ffffff;
+  color: #475569;
+  border: 1px solid #e2e8f0;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.grade-chip.active {
+  background: #059669;
+  color: #ffffff;
+  border-color: #059669;
+  box-shadow: 0 4px 12px rgba(5, 150, 105, 0.28);
+}
+.oil-grid-card {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 20px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.04);
+}
+
 </style>
 
 <script type="module">
@@ -535,54 +689,231 @@ window.renderServices = function(services) {
     });
 };
 
+let allOilsCatalog = [];
+let activeOilGrade = "ALL";
+let activeOilQuery = "";
+
+function extractOilGrade(offer) {
+    if (offer && offer.grade) return String(offer.grade).toUpperCase().trim();
+    const raw = String((offer && (offer.name || offer.title || "")) || "").toUpperCase();
+    const match = raw.match(/\b(10W[- ]?30|10W[- ]?40|10W[- ]?50|15W[- ]?40|15W[- ]?50|20W[- ]?40|20W[- ]?50|5W[- ]?30|5W[- ]?40|80W[- ]?90)\b/);
+    if (match) return match[1].replace(/\s+/g, "-");
+    if (raw.includes("SCOOTER") || raw.includes("ACTIVA") || raw.includes("GEAR")) return "SCOOTER";
+    return "ENGINE OIL";
+}
+
+function renderOilsCatalogGrid() {
+    const grid = document.getElementById("oils-modal-grid");
+    const countLabel = document.getElementById("oils-modal-count");
+    if (!grid) return;
+
+    const q = activeOilQuery.trim().toLowerCase();
+    const filtered = allOilsCatalog.filter(o => {
+        const grade = extractOilGrade(o);
+        const matchesGrade = activeOilGrade === "ALL" || grade === activeOilGrade;
+        const searchable = [o.name, o.brand, o.grade, o.bike, o.description, grade]
+            .filter(Boolean).join(" ").toLowerCase();
+        const matchesQuery = !q || searchable.includes(q);
+        return matchesGrade && matchesQuery;
+    });
+
+    if (countLabel) {
+        countLabel.textContent = `${filtered.length} of ${allOilsCatalog.length} oils`;
+    }
+
+    grid.replaceChildren();
+
+    if (filtered.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-2 bg-white rounded-2xl p-8 text-center text-slate-400 text-xs font-bold">
+            No matching engine oils found. Try another name or grade.
+          </div>`;
+        return;
+    }
+
+    filtered.forEach(offer => {
+        const card = document.createElement("div");
+        card.className = "oil-grid-card cursor-pointer active:scale-[0.98] transition-all";
+        card.onclick = () => window.openOilDetail(offer);
+
+        const topWrap = document.createElement("div");
+
+        const img = document.createElement("img");
+        img.className = "oil-h-img";
+        img.src = offer.image || "";
+        img.alt = offer.name || "Engine Oil";
+        img.loading = "lazy";
+        img.onerror = () => {
+            img.src = "https://images.unsplash.com/photo-1635784063388-1ff609731d7d?q=80&w=600&auto=format&fit=crop";
+        };
+
+        const gradeBadge = document.createElement("span");
+        gradeBadge.className = "oil-grade-pill";
+        gradeBadge.textContent = extractOilGrade(offer);
+
+        const title = document.createElement("div");
+        title.className = "oil-h-title";
+        title.textContent = offer.name || "Engine Oil";
+
+        topWrap.append(img, gradeBadge, title);
+
+        const price = document.createElement("div");
+        price.className = "oil-h-price";
+        price.textContent = "₹" + Number(offer.price || 0).toLocaleString("en-IN");
+
+        card.append(topWrap, price);
+        grid.appendChild(card);
+    });
+}
+
+
+window.openOilDetail = function(offer) {
+    if (!offer) return;
+    const modal = document.getElementById("oil-detail-modal");
+    if (!modal) return;
+
+    const imgEl = document.getElementById("oil-detail-img");
+    imgEl.src = offer.image || "";
+    imgEl.onerror = () => {
+        imgEl.src = "https://images.unsplash.com/photo-1635784063388-1ff609731d7d?q=80&w=600&auto=format&fit=crop";
+    };
+
+    document.getElementById("oil-detail-grade").textContent = extractOilGrade(offer);
+    document.getElementById("oil-detail-name").textContent = offer.name || "Engine Oil";
+    document.getElementById("oil-detail-price").textContent = "₹" + Number(offer.price || 0).toLocaleString("en-IN");
+
+    const bikeWrap = document.getElementById("oil-detail-bike-wrap");
+    const bikeEl = document.getElementById("oil-detail-bike");
+    if (offer.bike && String(offer.bike).trim()) {
+        bikeEl.textContent = offer.bike;
+        bikeWrap.classList.remove("hidden");
+    } else {
+        bikeWrap.classList.add("hidden");
+    }
+
+    const descEl = document.getElementById("oil-detail-desc");
+    const descText = (offer.description && String(offer.description).trim())
+        ? String(offer.description).trim()
+        : "Genuine motorcycle engine oil formulated for smooth gear shifts, superior thermal stability, and long-lasting engine protection.";
+    descEl.textContent = descText;
+
+    modal.classList.add("open");
+    if (window.lucide) lucide.createIcons();
+};
+
+window.closeOilDetail = function() {
+    const modal = document.getElementById("oil-detail-modal");
+    if (modal) modal.classList.remove("open");
+};
+
+window.openOilsCatalog = function(initialGrade = "ALL") {
+    const modal = document.getElementById("oils-catalog-modal");
+    if (!modal) return;
+    activeOilGrade = initialGrade;
+    activeOilQuery = "";
+    const inp = document.getElementById("oils-sheet-search");
+    if (inp) inp.value = "";
+    document.querySelectorAll("#oils-grade-bar .grade-chip").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.grade === activeOilGrade);
+    });
+    renderOilsCatalogGrid();
+    modal.classList.add("open");
+    if (window.lucide) lucide.createIcons();
+};
+
+window.closeOilsCatalog = function() {
+    const modal = document.getElementById("oils-catalog-modal");
+    if (modal) modal.classList.remove("open");
+};
+
+window.filterOilsByGrade = function(grade) {
+    activeOilGrade = grade;
+    document.querySelectorAll("#oils-grade-bar .grade-chip").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.grade === grade);
+    });
+    renderOilsCatalogGrid();
+};
+
+window.searchOilsCatalog = function(val) {
+    activeOilQuery = val || "";
+    renderOilsCatalogGrid();
+};
+
 function renderOffers(offers) {
+    allOilsCatalog = Array.isArray(offers) ? offers : [];
     const offersHomeList = document.getElementById("offers-home-list");
+    const viewAllBtn = document.getElementById("view-all-oils-btn");
     if (!offersHomeList) return;
+
+    if (viewAllBtn) {
+        viewAllBtn.textContent = allOilsCatalog.length > 0
+            ? `View All (${allOilsCatalog.length}) →`
+            : "View All →";
+    }
 
     offersHomeList.replaceChildren();
 
-    if (!offers || offers.length === 0) {
+    if (allOilsCatalog.length === 0) {
       offersHomeList.innerHTML = `
-        <div style="background:white;padding:22px;border-radius:18px;text-align:center;color:#6b7280;font-size:13px">
-          No offers available right now.
+        <div class="w-full bg-white p-5 rounded-2xl text-center text-gray-500 text-xs font-bold">
+          No engine oils available right now.
         </div>`;
       return;
     }
 
-    offers.forEach((offer, idx) => {
+    // Show compact horizontal preview of top 8 oils so home page stays short & fast
+    const previewOils = allOilsCatalog.slice(0, 8);
+    previewOils.forEach((offer, idx) => {
       const card = document.createElement("div");
-      card.className = "offer-home-card";
+      card.className = "oil-h-card cursor-pointer";
+      card.onclick = () => window.openOilDetail(offer);
+
+      const topPart = document.createElement("div");
 
       const image = document.createElement("img");
-      image.className = "offer-home-image";
+      image.className = "oil-h-img";
       image.src = offer.image || "";
-      image.alt = offer.name || "RideFix Offer";
-      image.loading = idx < 2 ? "eager" : "lazy";
-
+      image.alt = offer.name || "Engine Oil";
+      image.loading = idx < 3 ? "eager" : "lazy";
       image.onerror = () => {
-        image.alt = "Offer image unavailable";
+        image.src = "https://images.unsplash.com/photo-1635784063388-1ff609731d7d?q=80&w=600&auto=format&fit=crop";
       };
 
-      const info = document.createElement("div");
-      info.className = "offer-home-info";
-
       const tag = document.createElement("span");
-      tag.className = "offer-home-tag";
-      tag.textContent = "SPECIAL OFFER";
+      tag.className = "oil-grade-pill";
+      tag.textContent = extractOilGrade(offer);
 
       const name = document.createElement("div");
-      name.className = "offer-home-name";
-      name.textContent = offer.name || "RideFix Offer";
+      name.className = "oil-h-title";
+      name.textContent = offer.name || "Engine Oil";
+
+      topPart.append(image, tag, name);
 
       const price = document.createElement("div");
-      price.className = "offer-home-price";
-      price.textContent =
-        "₹" + Number(offer.price || 0).toLocaleString("en-IN");
+      price.className = "oil-h-price";
+      price.textContent = "₹" + Number(offer.price || 0).toLocaleString("en-IN");
 
-      info.append(tag, name, price);
-      card.append(image, info);
+      card.append(topPart, price);
       offersHomeList.appendChild(card);
     });
+
+    // End card inside horizontal scroll to open full 50-60 oils list
+    if (allOilsCatalog.length > 8) {
+      const moreCard = document.createElement("button");
+      moreCard.type = "button";
+      moreCard.onclick = () => window.openOilsCatalog("ALL");
+      moreCard.className = "oil-h-card items-center justify-center text-center bg-emerald-950 border-emerald-500 text-white cursor-pointer";
+      moreCard.innerHTML = `
+        <div class="w-11 h-11 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center mb-2">
+          <i data-lucide="layers" class="w-5 h-5 text-emerald-400"></i>
+        </div>
+        <p class="text-xs font-black text-emerald-300">+${allOilsCatalog.length - 8} More Oils</p>
+        <p class="text-[10px] text-white/60 mt-1">Tap to search & compare rates</p>
+      `;
+      offersHomeList.appendChild(moreCard);
+    }
+
+    if (window.lucide) lucide.createIcons();
 }
 
 window.searchResultClick = function(serviceName, serviceImage) {
@@ -973,23 +1304,34 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
             </div>
             <div id="services-grid" class="flex flex-col gap-4 min-h-[200px]"></div>
 
-            <!-- RIDEFIX HORIZONTAL OFFERS -->
-            <section id="ridefix-offers" class="mt-10">
-              <div class="flex justify-between items-center mb-4">
+            <!-- COMPACT ENGINE OIL RATE CARD (HORIZONTAL STRIP + FULL CATALOG SHEET) -->
+            <section id="ridefix-offers" class="mt-8">
+              <div class="flex justify-between items-end mb-3.5">
                 <div>
                   <p class="text-[10px] font-extrabold uppercase tracking-[0.2em] text-emerald-600">
-                    Special Deals
+                    Genuine Lubricants
                   </p>
-                  <h2 class="text-2xl font-black text-black mt-1">Oil Prices</h2>
+                  <h2 class="text-2xl font-black text-black mt-0.5">Engine Oil Prices</h2>
                 </div>
-                <span class="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
-                  RIDEFIX
-                </span>
+                <button type="button" id="view-all-oils-btn" onclick="window.openOilsCatalog('ALL')"
+                  class="bg-emerald-600 text-white text-[11px] font-extrabold px-3 py-1.5 rounded-full shadow-sm active:scale-95 transition-all">
+                  View All →
+                </button>
               </div>
 
-              <div id="offers-home-list" class="flex flex-col gap-3">
-                <div class="bg-white rounded-2xl p-5 text-center text-sm text-gray-400">
-                  Loading offers...
+              <!-- Quick Grade Filter Shortcuts -->
+              <div class="flex gap-1.5 overflow-x-auto pb-2.5">
+                <button type="button" onclick="window.openOilsCatalog('ALL')" class="grade-chip active">All Oils</button>
+                <button type="button" onclick="window.openOilsCatalog('10W-30')" class="grade-chip">10W-30</button>
+                <button type="button" onclick="window.openOilsCatalog('10W-40')" class="grade-chip">10W-40</button>
+                <button type="button" onclick="window.openOilsCatalog('20W-40')" class="grade-chip">20W-40</button>
+                <button type="button" onclick="window.openOilsCatalog('15W-50')" class="grade-chip">15W-50</button>
+                <button type="button" onclick="window.openOilsCatalog('SCOOTER')" class="grade-chip">Scooter</button>
+              </div>
+
+              <div id="offers-home-list" class="oil-h-scroll">
+                <div class="w-full bg-white rounded-2xl p-5 text-center text-xs font-bold text-gray-400">
+                  Loading engine oils...
                 </div>
               </div>
             </section>
@@ -1027,6 +1369,104 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
         <span class="text-[10px] font-bold mt-1 uppercase">Profile</span>
     </a>
 
+</div>
+
+
+<!-- FULL-SCREEN SLIDE-UP ENGINE OILS PRICE CATALOG MODAL -->
+<div id="oils-catalog-modal" onclick="if(event.target===this) window.closeOilsCatalog()">
+  <div class="oils-sheet">
+    <!-- Dark Sheet Header -->
+    <div class="bg-black text-white px-5 pt-4 pb-4 rounded-b-3xl shrink-0">
+      <div class="w-10 h-1 bg-white/25 rounded-full mx-auto mb-3"></div>
+      <div class="flex items-center justify-between gap-3">
+        <div>
+          <p class="text-[10px] font-extrabold uppercase tracking-[0.2em] text-emerald-400">RideFix Rate Card</p>
+          <h3 class="text-xl font-black mt-0.5">All Engine Oils</h3>
+        </div>
+        <div class="flex items-center gap-2">
+          <span id="oils-modal-count" class="text-[11px] font-extrabold text-emerald-300 bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-1 rounded-full">0 oils</span>
+          <button type="button" onclick="window.closeOilsCatalog()" aria-label="Close"
+            class="w-9 h-9 rounded-full bg-white/10 border border-white/15 flex items-center justify-center text-white">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Instant Search Input -->
+      <div class="relative mt-3.5">
+        <i data-lucide="search" class="w-4 h-4 text-white/40 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+        <input id="oils-sheet-search" type="text" oninput="window.searchOilsCatalog(this.value)"
+          placeholder="Search Motul, Castrol, 10W-30, Splendor..."
+          class="w-full bg-white/10 border border-white/15 text-white placeholder-white/45 text-sm font-semibold pl-10 pr-4 py-3 rounded-2xl outline-none focus:border-emerald-400">
+      </div>
+
+      <!-- Grade Filter Pills -->
+      <div id="oils-grade-bar" class="flex gap-1.5 overflow-x-auto pt-3 pb-0.5">
+        <button type="button" data-grade="ALL" onclick="window.filterOilsByGrade('ALL')" class="grade-chip active">All</button>
+        <button type="button" data-grade="10W-30" onclick="window.filterOilsByGrade('10W-30')" class="grade-chip">10W-30</button>
+        <button type="button" data-grade="10W-40" onclick="window.filterOilsByGrade('10W-40')" class="grade-chip">10W-40</button>
+        <button type="button" data-grade="20W-40" onclick="window.filterOilsByGrade('20W-40')" class="grade-chip">20W-40</button>
+        <button type="button" data-grade="15W-50" onclick="window.filterOilsByGrade('15W-50')" class="grade-chip">15W-50</button>
+        <button type="button" data-grade="20W-50" onclick="window.filterOilsByGrade('20W-50')" class="grade-chip">20W-50</button>
+        <button type="button" data-grade="SCOOTER" onclick="window.filterOilsByGrade('SCOOTER')" class="grade-chip">Scooter</button>
+      </div>
+    </div>
+
+    <!-- Scrollable 2-Column Oil Grid -->
+    <div class="flex-1 overflow-y-auto p-4 pb-10">
+      <div id="oils-modal-grid" class="grid grid-cols-2 gap-3"></div>
+    </div>
+  </div>
+</div>
+
+
+<!-- SINGLE ENGINE OIL DETAIL SHEET (PHOTO ON TOP + DESCRIPTION BELOW) -->
+<div id="oil-detail-modal" onclick="if(event.target===this) window.closeOilDetail()">
+  <div class="oil-detail-sheet">
+    <!-- Top Photo Stage -->
+    <div class="relative bg-[#0b1210] pt-3 px-4 pb-4 shrink-0">
+      <div class="w-10 h-1 bg-white/25 rounded-full mx-auto mb-3"></div>
+      <button type="button" onclick="window.closeOilDetail()" aria-label="Close"
+        class="absolute top-4 right-4 z-10 w-9 h-9 rounded-full bg-black/65 border border-white/20 text-white flex items-center justify-center">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+      <div class="w-full max-w-[320px] mx-auto rounded-2xl overflow-hidden border border-emerald-500/30 bg-[#0b1210]" style="aspect-ratio: 5 / 4;">
+        <img id="oil-detail-img" src="" alt="Engine Oil" class="w-full h-full object-contain">
+      </div>
+    </div>
+
+    <!-- Scrollable Info & Description Body -->
+    <div class="p-5 overflow-y-auto space-y-3.5">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex-1 min-w-0">
+          <span id="oil-detail-grade" class="oil-grade-pill !mt-0">10W-30</span>
+          <h3 id="oil-detail-name" class="text-lg font-black text-slate-900 mt-1.5 leading-snug">Engine Oil</h3>
+        </div>
+        <div class="text-right shrink-0">
+          <p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Rate</p>
+          <p id="oil-detail-price" class="text-2xl font-black text-emerald-700">₹0</p>
+        </div>
+      </div>
+
+      <div id="oil-detail-bike-wrap" class="hidden bg-emerald-50 border border-emerald-200 rounded-2xl p-3 flex items-start gap-2.5">
+        <i data-lucide="bike" class="w-4 h-4 text-emerald-700 shrink-0 mt-0.5"></i>
+        <div>
+          <p class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-800">Recommended Bikes</p>
+          <p id="oil-detail-bike" class="text-xs font-bold text-slate-800 mt-0.5">—</p>
+        </div>
+      </div>
+
+      <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5">
+        <p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1.5">Oil Details & Benefits</p>
+        <p id="oil-detail-desc" class="text-xs text-slate-700 leading-relaxed whitespace-pre-line font-medium">—</p>
+      </div>
+
+      <button type="button" onclick="window.closeOilDetail()"
+        class="w-full py-3.5 rounded-2xl bg-slate-900 text-white text-xs font-extrabold tracking-wide">
+        Close Details
+      </button>
+    </div>
+  </div>
 </div>
 
 </body>
