@@ -585,7 +585,12 @@ function downloadInvoicePdfFromHistory(b) {
   doc.setTextColor(100, 116, 139);
   doc.text(`Rider: ${p.riderName}`, 194, 276.5, { align: "right" });
 
-  doc.save(fileName);
+  if (window.Android && typeof window.Android.saveBase64File === "function") {
+    const dataUri = doc.output("datauristring");
+    window.Android.saveBase64File(dataUri, fileName, "application/pdf");
+  } else {
+    doc.save(fileName);
+  }
 }
 
 function openInvoiceModal(b) {
