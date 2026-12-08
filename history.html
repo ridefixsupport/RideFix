@@ -270,11 +270,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 
       <!-- Payment Received Stamp + Total -->
       <div class="flex items-center justify-between gap-3 pt-1">
-        <div class="w-24 h-24 rounded-full border-2 border-emerald-600 bg-emerald-50 flex flex-col items-center justify-center text-center p-1 shrink-0">
-          <span class="text-[7px] font-extrabold text-emerald-800 tracking-wider">RIDEFIX VERIFIED</span>
-          <span class="bg-emerald-600 text-white text-[8px] font-black px-1.5 py-0.5 rounded my-0.5">PAYMENT RECEIVED</span>
-          <span class="text-[7px] font-extrabold text-emerald-800">OTP CONFIRMED</span>
-        </div>
+        <div id="inv-stamp" class="w-24 h-24 flex items-center justify-center shrink-0"></div>
 
         <div class="flex-1 bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-1.5">
           <div class="flex justify-between text-[11px] text-slate-600">
@@ -342,6 +338,153 @@ function dateText(b){
 function serviceName(b){return b.serviceType||b.service||b.serviceName||'Bike Service';}
 let completedBookingsMap = {};
 let activeInvoiceBooking = null;
+
+
+function createRubberStampSVG(isPaid) {
+  const color = isPaid ? "#059669" : "#dc2626";
+  const mainText = isPaid ? "PAID" : "UNPAID";
+  const topArcText = isPaid ? "RIDEFIX OFFICIAL • RIDEFIX OFFICIAL •" : "PAYMENT PENDING • PAYMENT PENDING •";
+  const botArcText = isPaid ? "OTP VERIFIED • AUTHENTIC •" : "SHARE OTP AFTER PAYMENT •";
+
+  // Build wavy/scalloped seal path around center (100,100)
+  const cx = 100, cy = 100, lobes = 24, rOuter = 94, rInner = 87;
+  let d = "";
+  const steps = lobes * 8;
+  for (let i = 0; i <= steps; i++) {
+    const a = (i / steps) * Math.PI * 2;
+    const wave = Math.sin(a * lobes);
+    const r = rInner + ((wave + 1) / 2) * (rOuter - rInner);
+    const x = (cx + r * Math.cos(a)).toFixed(2);
+    const y = (cy + r * Math.sin(a)).toFixed(2);
+    d += (i === 0 ? "M" : "L") + x + "," + y;
+  }
+  d += "Z";
+
+  const uid = "rfstamp_" + (isPaid ? "paid" : "unpaid") + "_" + Math.floor(Math.random() * 100000);
+  return `
+    <svg viewBox="0 0 200 200" class="w-24 h-24 shrink-0 select-none" style="transform:rotate(-15deg);filter:drop-shadow(0 2px 4px rgba(0,0,0,0.08));">
+      <defs>
+        <path id="${uid}_top" d="M 32,100 A 68,68 0 1,1 168,100" />
+        <path id="${uid}_bot" d="M 168,100 A 68,68 0 1,1 32,100" />
+        <filter id="${uid}_grunge">
+          <feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="2" result="noise"/>
+          <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.6" xChannelSelector="R" yChannelSelector="G"/>
+        </filter>
+      </defs>
+      <g filter="url(#${uid}_grunge)">
+        <path d="${d}" fill="none" stroke="${color}" stroke-width="5.5" stroke-linejoin="round"/>
+        <circle cx="100" cy="100" r="81" fill="none" stroke="${color}" stroke-width="2"/>
+        <path d="M 48,74 A 56,56 0 0,1 152,74" fill="none" stroke="${color}" stroke-width="2.6" stroke-linecap="round"/>
+        <path d="M 48,126 A 56,56 0 0,0 152,126" fill="none" stroke="${color}" stroke-width="2.6" stroke-linecap="round"/>
+
+        <text fill="${color}" font-size="11.2" font-weight="900" font-family="Arial,sans-serif" letter-spacing="1.6">
+          <textPath href="#${uid}_top" startOffset="50%" text-anchor="middle">${topArcText}</textPath>
+        </text>
+        <text fill="${color}" font-size="10.2" font-weight="900" font-family="Arial,sans-serif" letter-spacing="1.4">
+          <textPath href="#${uid}_bot" startOffset="50%" text-anchor="middle">${botArcText}</textPath>
+        </text>
+
+        <text x="100" y="111" text-anchor="middle" fill="${color}" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="${isPaid ? '33' : '27'}" letter-spacing="2.5">
+          ${mainText}
+        </text>
+      </g>
+    </svg>
+  `;
+}
+
+function generateRubberStampDataURL(isPaid) {
+  const size = 360;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  const color = isPaid ? "#059669" : "#dc2626";
+  const cx = size / 2, cy = size / 2;
+
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate((-15 * Math.PI) / 180);
+
+  // Scalloped wavy outer seal
+  const lobes = 24, rOuter = 166, rInner = 154, steps = lobes * 10;
+  ctx.beginPath();
+  for (let i = 0; i <= steps; i++) {
+    const a = (i / steps) * Math.PI * 2;
+    const r = rInner + ((Math.sin(a * lobes) + 1) / 2) * (rOuter - rInner);
+    const x = r * Math.cos(a);
+    const y = r * Math.sin(a);
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 9;
+  ctx.stroke();
+
+  // Inner thin circle
+  ctx.beginPath();
+  ctx.arc(0, 0, 144, 0, Math.PI * 2);
+  ctx.lineWidth = 3.5;
+  ctx.stroke();
+
+  // Curved inner arcs above and below center text
+  ctx.beginPath();
+  ctx.arc(0, 0, 98, (-152 * Math.PI) / 180, (-28 * Math.PI) / 180);
+  ctx.lineWidth = 4.5;
+  ctx.lineCap = "round";
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(0, 0, 98, (28 * Math.PI) / 180, (152 * Math.PI) / 180);
+  ctx.lineWidth = 4.5;
+  ctx.lineCap = "round";
+  ctx.stroke();
+
+  // Curved text helper
+  function drawCurvedText(str, radius, startAngle, endAngle, bottom) {
+    ctx.font = "900 18px Arial, sans-serif";
+    ctx.fillStyle = color;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    const chars = str.split("");
+    const step = (endAngle - startAngle) / Math.max(1, chars.length - 1);
+    chars.forEach((ch, idx) => {
+      const ang = startAngle + idx * step;
+      ctx.save();
+      ctx.rotate(ang);
+      if (bottom) {
+        ctx.translate(0, radius);
+        ctx.rotate(Math.PI);
+      } else {
+        ctx.translate(0, -radius);
+      }
+      ctx.fillText(ch, 0, 0);
+      ctx.restore();
+    });
+  }
+
+  drawCurvedText(isPaid ? "RIDEFIX OFFICIAL • VERIFIED" : "PAYMENT PENDING • UNPAID", 122, -1.25, 1.25, false);
+  drawCurvedText(isPaid ? "AUTHENTIC • PAID IN FULL" : "PAY & SHARE OTP", 122, 1.15, -1.15, true);
+
+  // Center bold text
+  ctx.font = isPaid ? "900 56px Arial, sans-serif" : "900 46px Arial, sans-serif";
+  ctx.fillStyle = color;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(isPaid ? "PAID" : "UNPAID", 0, 4);
+
+  // Subtle grunge speckles
+  ctx.fillStyle = "#ffffff";
+  for (let i = 0; i < 240; i++) {
+    const gx = (Math.sin(i * 78.233) * 0.5) * 320;
+    const gy = (Math.cos(i * 45.164) * 0.5) * 320;
+    const gw = (i % 3) + 1;
+    ctx.fillRect(gx, gy, gw, 1.4);
+  }
+
+  ctx.restore();
+  return canvas.toDataURL("image/png");
+}
 
 function buildInvoicePayload(b) {
   const fb = (b && b.finalBill && typeof b.finalBill === 'object') ? b.finalBill : {};
@@ -518,26 +661,10 @@ function downloadInvoicePdfFromHistory(b) {
 
   const finalY = (doc.lastAutoTable ? doc.lastAutoTable.finalY : 150) + 10;
 
-  const stampX = 48;
-  const stampY = finalY + 19;
-  doc.setDrawColor(5, 150, 105);
-  doc.setFillColor(236, 253, 245);
-  doc.setLineWidth(0.9);
-  doc.circle(stampX, stampY, 17, "FD");
-  doc.setLineWidth(0.35);
-  doc.circle(stampX, stampY, 14.8, "S");
-
-  doc.setFillColor(5, 150, 105);
-  doc.rect(stampX - 15.2, stampY - 3.6, 30.4, 7.2, "F");
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(6.6);
-  doc.setTextColor(255, 255, 255);
-  doc.text("PAYMENT RECEIVED", stampX, stampY + 1.1, { align: "center" });
-
-  doc.setFontSize(5.8);
-  doc.setTextColor(4, 120, 87);
-  doc.text("RIDEFIX VERIFIED", stampX, stampY - 6.5, { align: "center" });
-  doc.text("OTP CONFIRMED", stampX, stampY + 8.5, { align: "center" });
+  try {
+    const stampImg = generateRubberStampDataURL(true);
+    doc.addImage(stampImg, "PNG", 27, finalY - 2, 42, 42);
+  } catch (e) {}
 
   doc.setFillColor(248, 251, 250);
   doc.setDrawColor(214, 226, 220);
@@ -638,6 +765,8 @@ function openInvoiceModal(b) {
   document.getElementById('inv-parts-sub').textContent = '₹' + p.partsSum;
   document.getElementById('inv-labour-sub').textContent = '₹' + p.labour;
   document.getElementById('inv-total-paid').textContent = '₹' + p.grandTotal;
+  const invStampEl = document.getElementById('inv-stamp');
+  if (invStampEl) invStampEl.innerHTML = createRubberStampSVG(true);
 
   document.getElementById('invoice-modal').classList.remove('hidden');
   if (window.lucide) lucide.createIcons();
