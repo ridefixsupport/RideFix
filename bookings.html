@@ -8,6 +8,8 @@
 
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://unpkg.com/lucide@latest"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
 
 <style>
@@ -992,16 +994,45 @@ document.addEventListener("turbo:before-cache", () => {
 let activeBookingsMap = {};
 let activeCustModalBooking = null;
 
+function savePdfToDevice(dataUri, fileName) {
+  if (window.Android && typeof window.Android.saveBase64File === "function") {
+    window.Android.saveBase64File(dataUri, fileName, "application/pdf");
+    return true;
+  }
+  const a = document.createElement("a");
+  a.href = dataUri;
+  a.download = fileName;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  return true;
+}
+
 function downloadBookingBillPdf(b) {
   if (!b || !b.finalBill) return;
   const fb = b.finalBill;
+  const fileName = fb.fileName || `RideFix_Bill_${fb.invoiceNo || "Invoice"}.pdf`;
+
   if (fb.pdfDataUri && fb.pdfDataUri.startsWith("data:application/pdf")) {
-    const a = document.createElement("a");
-    a.href = fb.pdfDataUri;
-    a.download = fb.fileName || `RideFix_Bill_${fb.invoiceNo || "Invoice"}.pdf`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
+    savePdfToDevice(fb.pdfDataUri, fileName);
+    return;
+  }
+
+  // Fallback: generate PDF dynamically using jsPDF if pdfDataUri is not saved in DB
+  if (window.jspdf && window.jspdf.jsPDF) {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(20);
+    doc.text("RideFix Service Invoice", 16, 22);
+    doc.setFontSize(10);
+    doc.setFont("helvetica", "normal");
+    doc.text(`Invoice No: ${fb.invoiceNo || "RF-000000"}`, 16, 30);
+    doc.text(`Customer: ${fb.customerName || b.customerName || "Customer"}`, 16, 36);
+    doc.text(`Service: ${fb.serviceName || serviceName(b)}`, 16, 42);
+    doc.text(`Total Amount: Rs. ${fb.totalPaid ?? b.finalAmountDue ?? 0}`, 16, 50);
+    const dataUri = doc.output("datauristring");
+    savePdfToDevice(dataUri, fileName);
   }
 }
 
