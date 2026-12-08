@@ -304,7 +304,6 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
     return String(url).split('/').pop().split('?')[0].split('#')[0];
   }
 
-  // Override __rfGo so tab switches replace history instead of piling up duplicates
   window.__rfGo = function(url, forceReplace) {
     if (!url) return;
     const targetFile = cleanFile(url);
@@ -323,7 +322,6 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
     }
   };
 
-  // Mark bottom-nav / tab links with data-turbo-action="replace" dynamically
   function tagTabLinks() {
     const curFile = currentFile();
     document.querySelectorAll('a[href]').forEach(function(a) {
@@ -340,12 +338,10 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
     });
   }
 
-  // Trap hardware/system Back button so it routes cleanly to the logical parent page
   function setupSystemBackGuard() {
     const cur = currentFile();
     const parent = PARENT_MAP[cur];
 
-    // Push a guard state on sub-pages so hardware Back triggers popstate instead of wandering through old stack
     if (parent && (!history.state || !history.state.__rfGuard)) {
       try {
         history.pushState({ __rfGuard: true, page: cur }, '', location.href);
@@ -386,8 +382,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 <div class="max-w-[450px] mx-auto min-h-screen bg-black">
 
 <header class="px-5 pt-12 pb-6">
-  <button class="back-btn mb-6" type="button"
-    onclick="window.__rfGo('service1.html')">
+  <button class="back-btn mb-6" type="button" id="header-back-btn">
     <i data-lucide="arrow-left"></i>
   </button>
 
@@ -462,7 +457,6 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
       </p>
     </div>
 
-    <!-- GOOGLE SATELLITE MAP (DEFAULT SATELLITE, NO SATELLITE BUTTON) -->
     <div class="mb-3">
       <label class="label">Verify Your Location on Satellite Map</label>
       <div id="gmap-box">
@@ -486,7 +480,6 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
       Detecting your GPS location on Satellite Map...
     </p>
 
-    <!-- SERVICE ADDRESS RIGHT BELOW MAP & BUTTON (AUTO-FILLS FROM GPS) -->
     <div>
       <label class="label" for="address">Service Address *</label>
       <textarea class="field" id="address" name="address"
@@ -664,6 +657,7 @@ import {
 const RAZORPAY_KEY_ID = "rzp_live_U8HBwaDel9fDkh";
 const WORKER_URL = "https://ridefix-qr.ridefixsupport.workers.dev";
 const BOOKING_FEE_INR = 49;
+const QR_SESSION_TTL_MS = 5 * 60 * 1000; // 5 minutes strict expiry
 // ============================
 
 const firebaseConfig = {
@@ -702,6 +696,8 @@ let addressRequest = 0;
 let pollTimer = null;
 let countdownTimer = null;
 let currentQrId = null;
+let qrCreatedAt = 0;
+let activeSessionNonce = "";
 let bookingSaved = false;
 let decodedUpiUri = "";
 
@@ -730,16 +726,35 @@ function stopTimers() {
   }
 }
 
-function closeQrModal() {
+function cancelPaymentSession(reasonText) {
   stopTimers();
+  currentQrId = null;
+  qrCreatedAt = 0;
+  activeSessionNonce = "";
+  decodedUpiUri = "";
   qrModal.classList.remove("active");
   resetButton();
+  if (reasonText) {
+    message.style.color = "#a1a1aa";
+    message.textContent = reasonText;
+  }
 }
 
 closeQrBtn.addEventListener("click", () => {
-  closeQrModal();
-  message.style.color = "#a1a1aa";
-  message.textContent = "Payment cancelled. Tap button again to pay ₹49.";
+  cancelPaymentSession("Payment cancelled. Tap button again to pay ₹49.");
+});
+
+$("header-back-btn").addEventListener("click", () => {
+  cancelPaymentSession("");
+  window.__rfGo("service1.html");
+});
+
+// Clean up any active payment polling if user navigates away or closes page
+document.addEventListener("turbo:before-cache", () => {
+  cancelPaymentSession("");
+});
+window.addEventListener("pagehide", () => {
+  stopTimers();
 });
 
 function updateSubmitState() {
@@ -762,7 +777,7 @@ if (/^[6-9]\d{9}$/.test(savedPhone)) {
 
 if (window.lucide) lucide.createIcons();
 
-/* GOOGLE SATELLITE MAP EMBED UPDATER (DEFAULT SATELLITE MODE: t=k) */
+/* GOOGLE SATELLITE MAP EMBED UPDATER */
 function updateGoogleMapFrame(lat, lng) {
   googleMapFrame.src = `https://maps.google.com/maps?q=${lat},${lng}&t=k&z=18&output=embed`;
 }
@@ -872,19 +887,53 @@ function detectUserGps() {
 }
 
 locationBtn.addEventListener("click", detectUserGps);
-
-// Auto detect GPS when page loads
 detectUserGps();
 
-/* SAVE CONFIRMED BOOKING TO FIREBASE (COORDINATES SAVED AUTOMATICALLY) */
-async function confirmAndSaveBooking(paymentId, methodLabel) {
+/* STRICT PAYMENT PROOF CHECK BEFORE SAVING BOOKING */
+function isValidRazorpayPaymentProof(paymentId, verifyPayload) {
+  if (!paymentId || typeof paymentId !== "string") return false;
+  const cleanId = paymentId.trim();
+  // Must be a real Razorpay payment ID (pay_...) or verified QR ID (qr_...) with real payment proof
+  if (!cleanId.startsWith("pay_") && !cleanId.startsWith("qr_")) return false;
+
+  if (verifyPayload && typeof verifyPayload === "object") {
+    // Reject if QR was merely closed/expired without receiving actual payment
+    const status = String(verifyPayload.status || verifyPayload.payment_status || "").toLowerCase();
+    const paymentsCount = Number(verifyPayload.payments_count_received ?? verifyPayload.payments_count ?? 0);
+    const amountReceived = Number(verifyPayload.payments_amount_received ?? verifyPayload.amount_paid ?? 0);
+    const realPayId = String(verifyPayload.payment_id || verifyPayload.razorpay_payment_id || "").trim();
+
+    if (status === "closed" || status === "expired" || status === "cancelled" || status === "failed") {
+      if (paymentsCount <= 0 && amountReceived < BOOKING_FEE_INR * 100 && !realPayId.startsWith("pay_")) {
+        return false;
+      }
+    }
+    if ("payments_count_received" in verifyPayload && paymentsCount <= 0 && !realPayId.startsWith("pay_")) {
+      return false;
+    }
+    if ("payments_amount_received" in verifyPayload && amountReceived < BOOKING_FEE_INR * 100 && !realPayId.startsWith("pay_")) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/* SAVE CONFIRMED BOOKING TO FIREBASE ONLY AFTER VERIFIED PAYMENT */
+async function confirmAndSaveBooking(paymentId, methodLabel, verifyPayload) {
   if (bookingSaved) return;
+  if (!isValidRazorpayPaymentProof(paymentId, verifyPayload)) {
+    console.warn("Blocked unverified booking save attempt:", paymentId, verifyPayload);
+    return;
+  }
+
   bookingSaved = true;
   stopTimers();
+  currentQrId = null;
 
   const userPhone = phoneInput.value.trim();
   const customerName = $("customer-name").value.trim();
   const serviceName = selectedService.name || "Doorstep Service";
+  const finalPayId = (verifyPayload && (verifyPayload.payment_id || verifyPayload.razorpay_payment_id)) || paymentId;
 
   qrLiveStatus.style.background = "rgba(16,185,129,0.2)";
   qrLiveStatus.style.borderColor = "#10b981";
@@ -912,7 +961,7 @@ async function confirmAndSaveBooking(paymentId, methodLabel) {
     status: "confirmed",
     paymentStatus: "paid",
     paymentMethod: methodLabel,
-    razorpayPaymentId: paymentId || "",
+    razorpayPaymentId: finalPayId || "",
     agentAssigned: false,
     timestamp: Date.now()
   };
@@ -925,7 +974,7 @@ async function confirmAndSaveBooking(paymentId, methodLabel) {
     localStorage.removeItem("ridefix_pending_booking_id");
 
     qrModal.classList.remove("active");
-    alert("Booking Confirmed! Payment ID: " + paymentId);
+    alert("Booking Confirmed! Payment ID: " + finalPayId);
     window.__rfGo("bookings.html");
   } catch (err) {
     bookingSaved = false;
@@ -933,7 +982,7 @@ async function confirmAndSaveBooking(paymentId, methodLabel) {
     qrModal.classList.remove("active");
     message.style.color = "#f87171";
     message.textContent =
-      "Payment verified (ID: " + paymentId + "), but network error saving booking. Screenshot this ID and contact support.";
+      "Payment verified (ID: " + finalPayId + "), but network error saving booking. Screenshot this ID and contact support.";
     resetButton();
   }
 }
@@ -1015,14 +1064,20 @@ function openRazorpayNativeChooserFallback() {
     },
     theme: { color: "#10b981" },
     handler: function (resp) {
-      confirmAndSaveBooking(resp.razorpay_payment_id, "razorpay_upi");
+      if (resp && typeof resp.razorpay_payment_id === "string" && resp.razorpay_payment_id.startsWith("pay_")) {
+        confirmAndSaveBooking(resp.razorpay_payment_id, "razorpay_upi", {
+          razorpay_payment_id: resp.razorpay_payment_id,
+          payments_count_received: 1,
+          payments_amount_received: BOOKING_FEE_INR * 100
+        });
+      }
     }
   });
 
   rzp.open();
 }
 
-/* GENERATE DYNAMIC QR + AUTO POLL EVERY 3 SECONDS */
+/* GENERATE DYNAMIC QR + AUTO POLL WITH STRICT EXPIRY & VERIFICATION */
 form.addEventListener("submit", async event => {
   event.preventDefault();
 
@@ -1075,7 +1130,11 @@ form.addEventListener("submit", async event => {
       throw new Error(JSON.stringify(data));
     }
 
+    const sessionNonce = data.id + "_" + Date.now();
+    activeSessionNonce = sessionNonce;
     currentQrId = data.id;
+    qrCreatedAt = Date.now();
+
     qrImageBox.innerHTML = "";
     qrImageBox.classList.remove("rf-qr-generated");
 
@@ -1109,13 +1168,14 @@ form.addEventListener("submit", async event => {
       payUpiAppsBtn.onclick = fallbackClick;
 
       extractUpiFromImageUrl(data.image_url).then(async upiStr => {
+        if (activeSessionNonce !== sessionNonce) return;
         if (upiStr) {
           bindNativeUpiChooser(upiStr);
           return;
         }
         try {
           const uriRes = await fetch(WORKER_URL + "/qr-uri?qr_id=" + encodeURIComponent(data.id));
-          if (uriRes.ok) {
+          if (uriRes.ok && activeSessionNonce === sessionNonce) {
             const uriJson = await uriRes.json();
             if (uriJson && uriJson.upi_uri) {
               bindNativeUpiChooser(uriJson.upi_uri);
@@ -1133,36 +1193,65 @@ form.addEventListener("submit", async event => {
 
     stopTimers();
 
-    let secondsLeft = 300;
     const timerEl = $("qr-timer");
     timerEl.textContent = "05:00";
+
+    // Wall-clock based countdown so backgrounding mobile for 15-20 mins immediately expires the session
     countdownTimer = setInterval(() => {
-      if (!qrModal.classList.contains("active") || bookingSaved) {
-        clearInterval(countdownTimer);
+      if (!qrModal.classList.contains("active") || bookingSaved || activeSessionNonce !== sessionNonce) {
+        stopTimers();
         return;
       }
-      secondsLeft--;
-      if (secondsLeft <= 0) {
-        closeQrModal();
-        message.style.color = "#f87171";
-        message.textContent = "QR session expired. Tap button to generate a fresh QR.";
+      const elapsed = Date.now() - qrCreatedAt;
+      const remainingMs = QR_SESSION_TTL_MS - elapsed;
+      if (remainingMs <= 0) {
+        cancelPaymentSession("QR session expired (5 min limit). Tap button to generate a fresh QR.");
         return;
       }
-      const m = String(Math.floor(secondsLeft / 60)).padStart(2, "0");
-      const s = String(secondsLeft % 60).padStart(2, "0");
+      const totalSec = Math.ceil(remainingMs / 1000);
+      const m = String(Math.floor(totalSec / 60)).padStart(2, "0");
+      const s = String(totalSec % 60).padStart(2, "0");
       timerEl.textContent = `${m}:${s}`;
     }, 1000);
 
     pollTimer = setInterval(async () => {
-      if (!currentQrId || bookingSaved) return;
+      // Never poll if modal is closed, expired, or session changed
+      if (
+        !qrModal.classList.contains("active") ||
+        !currentQrId ||
+        bookingSaved ||
+        activeSessionNonce !== sessionNonce
+      ) {
+        stopTimers();
+        return;
+      }
+
+      if (Date.now() - qrCreatedAt >= QR_SESSION_TTL_MS) {
+        cancelPaymentSession("QR session expired (5 min limit). Tap button to generate a fresh QR.");
+        return;
+      }
+
+      const pollingQrId = currentQrId;
       try {
         const checkRes = await fetch(
-          WORKER_URL + "/check-qr?qr_id=" + encodeURIComponent(currentQrId)
+          WORKER_URL + "/check-qr?qr_id=" + encodeURIComponent(pollingQrId) + "&t=" + Date.now(),
+          { cache: "no-store" }
         );
+        if (!checkRes.ok) return;
         const checkData = await checkRes.json();
 
-        if (checkData.paid) {
-          await confirmAndSaveBooking(currentQrId, "razorpay_dynamic_qr");
+        // Re-verify session is still active after async fetch returns
+        if (
+          !qrModal.classList.contains("active") ||
+          activeSessionNonce !== sessionNonce ||
+          Date.now() - qrCreatedAt >= QR_SESSION_TTL_MS
+        ) {
+          return;
+        }
+
+        if (checkData && checkData.paid === true) {
+          const verifiedId = checkData.payment_id || checkData.razorpay_payment_id || pollingQrId;
+          await confirmAndSaveBooking(verifiedId, "razorpay_dynamic_qr", checkData);
         }
       } catch (e) {}
     }, 3000);
