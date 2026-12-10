@@ -219,7 +219,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   <div class="stat"><p class="small-label">Pending</p><p id="pending-count" class="stat-num">0</p></div>
   <div class="stat"><p class="small-label">Confirmed</p><p id="confirmed-count" class="stat-num green">0</p></div>
   <div class="stat"><p class="small-label">Assigned</p><p id="assigned-count" class="stat-num">0</p></div>
-  <div class="stat"><p class="small-label">Completed</p><p id="completed-count" class="stat-num green">0</p></div>
+  <div class="stat"><p class="small-label">Approved Riders</p><p id="rider-count" class="stat-num green">0</p></div>
 </div>
 
 <section class="panel p-4 mb-5">
@@ -239,7 +239,6 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
     <button class="tab active" data-filter="pending">Pending</button>
     <button class="tab" data-filter="confirmed">Confirmed</button>
     <button class="tab" data-filter="assigned">Assigned</button>
-    <button class="tab" data-filter="completed">Completed</button>
     <button class="tab" data-filter="rejected">Rejected</button>
     <button class="tab" data-filter="all">All</button>
   </div>
@@ -300,46 +299,18 @@ function esc(v){
   }[c]));
 }
 
-function state(bOrStatus){
-  if (bOrStatus && typeof bOrStatus === "object") {
-    const vals = [
-      bOrStatus.status,
-      bOrStatus.bookingStatus,
-      bOrStatus.riderStatus,
-      bOrStatus.completionStatus,
-      bOrStatus.serviceStatus
-    ].map(x => String(x || "").toLowerCase().replace(/[\s-]+/g, "_").trim());
-
-    if (vals.some(s => ["completed", "complete", "service_completed", "done", "finished"].includes(s) || s.includes("complete"))) {
-      return "completed";
-    }
-    if (vals.some(s => ["rejected", "reject", "cancelled", "canceled"].includes(s) || s.includes("cancel") || s.includes("reject"))) {
-      return "rejected";
-    }
-    if (vals.some(s => ["assigned", "rider_assigned", "on_the_way", "on_way", "en_route", "arrived", "reached", "started", "in_progress"].includes(s))) {
-      return "assigned";
-    }
-    if (bOrStatus.agentAssigned === true || bOrStatus.riderAssigned === true || bOrStatus.assignedRiderId || bOrStatus.riderId) {
-      return "assigned";
-    }
-    if (vals.some(s => ["confirmed", "confirm", "approved"].includes(s))) {
-      return "confirmed";
-    }
-    return "pending";
-  }
-
-  const s = String(bOrStatus || "pending").toLowerCase().replace(/[\s-]+/g, "_").trim();
-  if (["completed", "complete", "service_completed", "done", "finished"].includes(s) || s.includes("complete")) return "completed";
-  if (["rejected", "reject", "cancelled", "canceled"].includes(s) || s.includes("cancel") || s.includes("reject")) return "rejected";
-  if (["assigned", "rider_assigned", "on_the_way", "on_way", "en_route", "arrived", "reached", "started", "in_progress"].includes(s)) return "assigned";
-  if (["confirmed", "confirm", "approved"].includes(s)) return "confirmed";
+function state(v){
+  const s=String(v||"pending").toLowerCase().replace(/[\s-]+/g,"_");
+  if(["confirmed","confirm","approved"].includes(s))return "confirmed";
+  if(["assigned","rider_assigned"].includes(s))return "assigned";
+  if(["rejected","reject","cancelled","canceled"].includes(s))return "rejected";
   return "pending";
 }
 
-function badge(bOrStatus){
-  const s = state(bOrStatus);
-  const cls = (s === "confirmed" || s === "assigned" || s === "completed") ? "badge-green" :
-    s === "rejected" ? "badge-red" : "badge-yellow";
+function badge(v){
+  const s=state(v);
+  const cls=s==="confirmed"||s==="assigned"?"badge-green":
+    s==="rejected"?"badge-red":"badge-yellow";
   return `<span class="badge ${cls}">${esc(s)}</span>`;
 }
 
@@ -372,10 +343,10 @@ function detail(label,value){
 }
 
 function renderStats(){
-  $("pending-count").textContent=bookings.filter(b=>state(b)==="pending").length;
-  $("confirmed-count").textContent=bookings.filter(b=>state(b)==="confirmed").length;
-  $("assigned-count").textContent=bookings.filter(b=>state(b)==="assigned").length;
-  $("completed-count").textContent=bookings.filter(b=>state(b)==="completed").length;
+  $("pending-count").textContent=bookings.filter(b=>state(b.status)==="pending").length;
+  $("confirmed-count").textContent=bookings.filter(b=>state(b.status)==="confirmed").length;
+  $("assigned-count").textContent=bookings.filter(b=>state(b.status)==="assigned").length;
+  $("rider-count").textContent=riders.length;
 }
 
 function renderRiders(){
@@ -399,7 +370,7 @@ function renderRiders(){
 function renderBookings(){
   const q=$("search").value.trim().toLowerCase();
   const list=bookings.filter(b=>
-    (filter==="all"||state(b)===filter)&&
+    (filter==="all"||state(b.status)===filter)&&
     [b.customerName,b.service,b.serviceType,b._key,b.userPhone,b.phone]
       .join(" ").toLowerCase().includes(q)
   ).sort((a,b)=>Number(b.timestamp||0)-Number(a.timestamp||0));
@@ -418,11 +389,11 @@ function renderBookings(){
   $("booking-list").innerHTML=list.map(b=>{
     const path=b._path;
     const open=expanded.has(path);
-    const s=state(b);
+    const s=state(b.status);
     const assigned=riderName(b);
     const currentRider=b.assignedRiderId||"";
     const time=b.timestamp?new Date(Number(b.timestamp)).toLocaleString("en-IN"):"Not available";
-    const canManage=s!=="rejected"&&s!=="completed";
+    const canManage=s!=="rejected";
 
     return `<article class="panel booking-card mb-3">
       <div class="flex items-center gap-3">
@@ -433,7 +404,7 @@ function renderBookings(){
           <h3 class="font-extrabold text-base break-words">${esc(b.customerName||"Customer")}</h3>
           <p class="muted text-sm mt-1">${esc(b.service||b.serviceType||"Bike Service")}</p>
         </div>
-        ${badge(b)}
+        ${badge(b.status)}
       </div>
 
       <button type="button" class="btn btn-dark w-full mt-4 view-details" data-path="${esc(path)}">
