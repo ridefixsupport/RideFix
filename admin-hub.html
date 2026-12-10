@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>RideFix | All-in-One Admin Hub</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/lucide@latest"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    background:#070a09;
+    color:#f4f4f5;
+    font-family:'Plus Jakarta Sans',sans-serif;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .hub-card{
+    background:linear-gradient(145deg,#101614 0%,#0b0f0d 100%);
+    border:1px solid rgba(255,255,255,.08);
+    border-radius:24px;
+    padding:18px;
+    display:flex;
+    align-items:center;
+    gap:15px;
+    text-decoration:none;
+    color:#fff;
+    transition:transform .16s ease,border-color .16s ease,background .16s ease;
+  }
+  .hub-card:active{
+    transform:scale(.97);
+    border-color:#10b981;
+    background:#12201b;
+  }
+  .icon-pill{
+    width:52px;
+    height:52px;
+    border-radius:18px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    flex-shrink:0;
+  }
+</style>
+</head>
+<body>
+<div class="max-w-[480px] mx-auto min-h-screen px-5 pt-7 pb-14 flex flex-col justify-between">
+
+  <div>
+    <!-- TOP HEADER -->
+    <header class="flex items-center justify-between mb-7">
+      <div>
+        <p class="text-emerald-400 text-[10px] font-extrabold tracking-[0.24em] uppercase">MASTER CONTROL</p>
+        <h1 class="text-3xl font-black tracking-tight mt-1">Ride<span class="text-emerald-500">Fix</span> Admin</h1>
+        <p class="text-xs text-white/45 mt-1">Tap any panel below to open directly</p>
+      </div>
+      <div class="w-12 h-12 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center">
+        <i data-lucide="layout-grid" class="w-6 h-6 text-emerald-400"></i>
+      </div>
+    </header>
+
+    <!-- ALL 5 ADMIN PANELS WITH DIRECT HREF LINKS -->
+    <main class="space-y-3.5">
+
+      <!-- 1. Bookings & Rider Assignment -->
+      <a href="payment-admin.html" class="hub-card">
+        <div class="icon-pill bg-emerald-500/15 border border-emerald-500/30 text-emerald-400">
+          <i data-lucide="calendar-check-2" class="w-6 h-6"></i>
+        </div>
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center gap-2">
+            <h2 class="text-base font-extrabold text-white">Bookings & Assign</h2>
+            <span class="text-[9px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300">MAIN</span>
+          </div>
+          <p class="text-xs text-white/50 mt-1">Confirm/reject orders & assign riders</p>
+          <p class="text-[10px] font-mono text-emerald-400/80 mt-1">payment-admin.html</p>
+        </div>
+        <i data-lucide="chevron-right" class="w-5 h-5 text-white/35 shrink-0"></i>
+      </a>
+
+      <!-- 2. Services, Banners & App Notifications -->
+      <a href="admin.html" class="hub-card">
+        <div class="icon-pill bg-sky-500/15 border border-sky-500/30 text-sky-400">
+          <i data-lucide="sliders-horizontal" class="w-6 h-6"></i>
+        </div>
+        <div class="flex-1 min-w-0">
+          <h2 class="text-base font-extrabold text-white">Services, Banners & Notify</h2>
+          <p class="text-xs text-white/50 mt-1">Manage home services, banners & push alerts</p>
+          <p class="text-[10px] font-mono text-sky-400/80 mt-1">admin.html</p>
+        </div>
+        <i data-lucide="chevron-right" class="w-5 h-5 text-white/35 shrink-0"></i>
+      </a>
+
+      <!-- 3. Engine Oils Catalog & Auto Upload -->
+      <a href="oils-admin.html" class="hub-card">
+        <div class="icon-pill bg-amber-500/15 border border-amber-500/30 text-amber-400">
+          <i data-lucide="droplets" class="w-6 h-6"></i>
+        </div>
+        <div class="flex-1 min-w-0">
+          <h2 class="text-base font-extrabold text-white">Engine Oils Manager</h2>
+          <p class="text-xs text-white/50 mt-1">Add/edit oil photos, grades, prices & details</p>
+          <p class="text-[10px] font-mono text-amber-400/80 mt-1">oils-admin.html</p>
+        </div>
+        <i data-lucide="chevron-right" class="w-5 h-5 text-white/35 shrink-0"></i>
+      </a>
+
+      <!-- 4. Rider Approval Panel -->
+      <a href="ridefix-admin.html" class="hub-card">
+        <div class="icon-pill bg-purple-500/15 border border-purple-500/30 text-purple-400">
+          <i data-lucide="user-check" class="w-6 h-6"></i>
+        </div>
+        <div class="flex-1 min-w-0">
+          <h2 class="text-base font-extrabold text-white">Rider Approval</h2>
+          <p class="text-xs text-white/50 mt-1">Approve or reject new mechanic registrations</p>
+          <p class="text-[10px] font-mono text-purple-400/80 mt-1">ridefix-admin.html</p>
+        </div>
+        <i data-lucide="chevron-right" class="w-5 h-5 text-white/35 shrink-0"></i>
+      </a>
+
+      <!-- 5. Temporary Booking Cleanup / Delete -->
+      <a href="delete.html" class="hub-card">
+        <div class="icon-pill bg-rose-500/15 border border-rose-500/30 text-rose-400">
+          <i data-lucide="trash-2" class="w-6 h-6"></i>
+        </div>
+        <div class="flex-1 min-w-0">
+          <h2 class="text-base font-extrabold text-white">Booking Cleanup</h2>
+          <p class="text-xs text-white/50 mt-1">Permanently delete test or old bookings</p>
+          <p class="text-[10px] font-mono text-rose-400/80 mt-1">delete.html</p>
+        </div>
+        <i data-lucide="chevron-right" class="w-5 h-5 text-white/35 shrink-0"></i>
+      </a>
+
+    </main>
+  </div>
+
+  <footer class="text-center text-[11px] text-white/30 mt-10">
+    RideFix Admin Hub · All Panels Connected
+  </footer>
+
+</div>
+<script>
+  if (window.lucide) lucide.createIcons();
+</script>
+</body>
+</html>
