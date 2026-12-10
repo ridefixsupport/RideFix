@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>RideFix | Engine Oils Admin</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/lucide@latest"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box}
+  body{
+    margin:0;background:#080a09;color:#f5f7f6;
+    font-family:'Plus Jakarta Sans',sans-serif;
+    -webkit-tap-highlight-color:transparent
+  }
+  input,select,textarea,button{font:inherit}
+  .panel{background:#101412;border:1px solid #242d28;border-radius:20px}
+  .field{
+    width:100%;padding:13px 14px;background:#090c0a;color:#fff;
+    border:1px solid #2e3832;border-radius:13px;outline:none;font-size:14px
+  }
+  .field:focus{border-color:#10b981}
+  select option{background:#101412;color:#fff}
+  .label{
+    display:block;font-size:10px;font-weight:800;
+    letter-spacing:0.12em;text-transform:uppercase;
+    color:#929b96;margin-bottom:6px
+  }
+  .drop-zone{
+    border:2px dashed #2e4a3d;background:#090d0b;
+    border-radius:18px;padding:18px;text-align:center;
+    cursor:pointer;transition:all .18s ease;position:relative;overflow:hidden
+  }
+  .drop-zone.dragover{border-color:#10b981;background:#0d1f18}
+  .btn-primary{
+    width:100%;padding:14px;border-radius:14px;border:0;
+    background:#10b981;color:#031c13;font-size:14px;font-weight:900;
+    display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer
+  }
+  .btn-primary:disabled{opacity:.45;cursor:not-allowed}
+  .oil-item{
+    background:#101412;border:1px solid #242d28;border-radius:18px;
+    padding:12px;display:flex;align-items:center;gap:12px
+  }
+  .oil-thumb{
+    width:68px;height:68px;border-radius:14px;object-fit:cover;
+    background:#070908;border:1px solid #2b3530;flex-shrink:0
+  }
+  .badge{
+    display:inline-flex;align-items:center;padding:3px 8px;
+    border-radius:999px;font-size:9px;font-weight:800;
+    background:#10382a;color:#6ee7b7;letter-spacing:.05em
+  }
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .spin{animation:spin .8s linear infinite}
+</style>
+</head>
+<body>
+<div class="max-w-[520px] mx-auto min-h-screen px-4 pt-6 pb-16">
+
+  <!-- HEADER -->
+  <header class="flex items-center justify-between gap-3 mb-6">
+    <div>
+      <p class="text-emerald-400 text-[10px] font-extrabold tracking-[0.22em] uppercase">RIDEFIX CATALOG</p>
+      <h1 class="text-2xl font-black mt-1">Oils Admin Panel</h1>
+      <p class="text-xs text-white/45 mt-1">Auto-upload photo via ImgBB & sync live to Home</p>
+    </div>
+    <div class="w-12 h-12 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center shrink-0">
+      <i data-lucide="droplets" class="w-6 h-6 text-emerald-400"></i>
+    </div>
+  </header>
+
+  <!-- IMGBB API KEY CONFIG (SAVED IN BROWSER LOCALSTORAGE) -->
+  <section class="panel p-4 mb-4">
+    <div class="flex items-center justify-between gap-2 mb-2">
+      <div class="flex items-center gap-2">
+        <i data-lucide="key-round" class="w-4 h-4 text-emerald-400"></i>
+        <span class="text-xs font-extrabold">ImgBB API Key</span>
+      </div>
+      <span id="api-key-badge" class="badge">NOT SET</span>
+    </div>
+    <div class="flex gap-2">
+      <input id="imgbb-key" type="password" class="field text-xs py-2.5" placeholder="Paste your ImgBB API Key here">
+      <button type="button" id="save-key-btn" class="px-4 py-2.5 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-extrabold shrink-0">
+        Save Key
+      </button>
+    </div>
+    <p class="text-[10px] text-white/40 mt-2">
+      Free API key मिळवण्यासाठी <a href="https://api.imgbb.com/" target="_blank" class="text-emerald-400 underline">api.imgbb.com</a> उघडून Get API Key वरून की कॉपी कर आणि एकदा Save कर.
+    </p>
+  </section>
+
+  <!-- ADD / EDIT OIL FORM -->
+  <section class="panel p-4 mb-6">
+    <div class="flex items-center justify-between mb-4">
+      <h2 id="form-heading" class="text-base font-black">Add New Engine Oil</h2>
+      <button type="button" id="cancel-edit-btn" class="hidden text-xs font-bold text-rose-400 underline">Cancel Edit</button>
+    </div>
+
+    <form id="oil-form" class="space-y-4">
+      <input type="hidden" id="edit-id" value="">
+
+      <!-- AUTO IMAGE UPLOAD BOX -->
+      <div>
+        <label class="label">Oil Bottle Photo (Auto Upload to ImgBB) *</label>
+        <input type="file" id="oil-file" accept="image/*" class="hidden">
+
+        <div id="drop-zone" class="drop-zone">
+          <div id="upload-placeholder" class="py-3">
+            <div class="w-11 h-11 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center mx-auto mb-2.5">
+              <i data-lucide="image-plus" class="w-5 h-5 text-emerald-400"></i>
+            </div>
+            <p class="text-xs font-extrabold text-white">Tap to select Oil Photo</p>
+            <p class="text-[10px] text-white/45 mt-1">Photo निवडताच आपोआप ImgBB वर अपलोड होईल</p>
+          </div>
+
+          <div id="upload-preview-wrap" class="hidden flex items-center gap-3 text-left">
+            <img id="oil-preview" src="" alt="Preview" class="w-20 h-20 rounded-2xl object-cover border border-emerald-500/40 bg-black shrink-0">
+            <div class="flex-1 min-w-0">
+              <p id="upload-status-title" class="text-xs font-extrabold text-emerald-400 flex items-center gap-1.5">
+                <i data-lucide="check-circle-2" class="w-4 h-4"></i> Uploaded to ImgBB
+              </p>
+              <p id="upload-url-text" class="text-[10px] text-white/50 truncate mt-1">—</p>
+              <span class="inline-block mt-2 text-[10px] font-bold bg-white/10 px-2.5 py-1 rounded-lg text-white/80">
+                Change Photo
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <input type="hidden" id="oil-image-url" required>
+      </div>
+
+      <!-- OIL NAME -->
+      <div>
+        <label class="label" for="oil-name">Oil Name & Quantity *</label>
+        <input id="oil-name" class="field" placeholder="e.g. Motul 3000 4T Plus 10W-30 (1L)" required>
+      </div>
+
+      <!-- GRADE + PRICE ROW -->
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="label" for="oil-grade">Viscosity Grade *</label>
+          <select id="oil-grade" class="field">
+            <option value="10W-30">10W-30</option>
+            <option value="10W-40">10W-40</option>
+            <option value="20W-40">20W-40</option>
+            <option value="15W-50">15W-50</option>
+            <option value="20W-50">20W-50</option>
+            <option value="SCOOTER">Scooter / Gear</option>
+            <option value="ENGINE OIL">Other Grade</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="label" for="oil-price">Price (₹ INR) *</label>
+          <input id="oil-price" type="number" inputmode="numeric" min="1" class="field" placeholder="e.g. 420" required>
+        </div>
+      </div>
+
+      <!-- BRAND / BIKE COMPATIBILITY (OPTIONAL) -->
+      <div>
+        <label class="label" for="oil-bike">Suitable Bikes (Optional)</label>
+        <input id="oil-bike" class="field" placeholder="e.g. Splendor, Shine, HF Deluxe, Unicorn">
+      </div>
+
+      <!-- OIL DESCRIPTION / DETAILS -->
+      <div>
+        <label class="label" for="oil-desc">Oil Description & Benefits (Optional)</label>
+        <textarea id="oil-desc" rows="4" class="field" placeholder="e.g. High performance 4T engine oil for smooth clutch operation, superior heat protection, and better mileage. Recommended drain interval: 2,500 - 3,000 km."></textarea>
+      </div>
+
+      <button type="submit" id="submit-btn" class="btn-primary">
+        <i data-lucide="plus-circle" class="w-4 h-4"></i>
+        <span>SAVE OIL TO CATALOG</span>
+      </button>
+
+      <p id="form-msg" class="text-center text-xs font-bold text-white/60" role="status"></p>
+    </form>
+  </section>
+
+  <!-- LIVE SAVED OILS LIST -->
+  <section>
+    <div class="flex items-center justify-between mb-3">
+      <div>
+        <h2 class="text-lg font-black">Saved Oils Catalog</h2>
+        <p class="text-[11px] text-white/45">Synced live with Home Page</p>
+      </div>
+      <span id="total-oils-badge" class="badge">0 OILS</span>
+    </div>
+
+    <div class="relative mb-3">
+      <i data-lucide="search" class="w-4 h-4 text-white/40 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+      <input id="catalog-search" class="field pl-10 py-2.5 text-xs" placeholder="Search saved oils by name, grade or price...">
+    </div>
+
+    <div id="oils-list" class="space-y-2.5">
+      <div class="panel p-6 text-center text-xs text-white/45">Loading oils from Firebase...</div>
+    </div>
+  </section>
+
+</div>
+
+<script type="module">
+import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import {
+  getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, onSnapshot, serverTimestamp
+} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDyAqz5_6-i7xIlPAdMUBhdVCZwV262Prw",
+  authDomain: "ridefix-final.firebaseapp.com",
+  databaseURL: "https://ridefix-final-default-rtdb.firebaseio.com",
+  projectId: "ridefix-final",
+  storageBucket: "ridefix-final.firebasestorage.app",
+  messagingSenderId: "175554582400",
+  appId: "1:175554582400:web:f40c9b80354d6963ab1365"
+};
+
+const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const $ = id => document.getElementById(id);
+
+const KEY_STORAGE = "rf_imgbb_api_key";
+// Optional default fallback if user sets key once in localStorage
+const DEFAULT_IMGBB_KEY = "";
+
+let oils = [];
+let isUploading = false;
+
+function getApiKey() {
+  return (localStorage.getItem(KEY_STORAGE) || DEFAULT_IMGBB_KEY || "").trim();
+}
+
+function refreshKeyStatus() {
+  const k = getApiKey();
+  const badge = $("api-key-badge");
+  if (k) {
+    $("imgbb-key").value = k;
+    badge.textContent = "READY ✓";
+    badge.style.background = "#10382a";
+    badge.style.color = "#6ee7b7";
+  } else {
+    badge.textContent = "KEY REQUIRED";
+    badge.style.background = "#3b191d";
+    badge.style.color = "#fda4af";
+  }
+}
+
+$("save-key-btn").addEventListener("click", () => {
+  const val = $("imgbb-key").value.trim();
+  if (!val) {
+    alert("Please paste your ImgBB API Key first.");
+    return;
+  }
+  localStorage.setItem(KEY_STORAGE, val);
+  refreshKeyStatus();
+  $("form-msg").style.color = "#34d399";
+  $("form-msg").textContent = "ImgBB API Key saved!";
+});
+
+refreshKeyStatus();
+
+// Auto-detect grade when typing oil name
+$("oil-name").addEventListener("input", e => {
+  const raw = e.target.value.toUpperCase();
+  const m = raw.match(/(10W[- ]?30|10W[- ]?40|15W[- ]?50|20W[- ]?40|20W[- ]?50)/);
+  if (m) {
+    $("oil-grade").value = m[1].replace(/\s+/g, "-");
+  } else if (raw.includes("SCOOTER") || raw.includes("ACTIVA") || raw.includes("GEAR")) {
+    $("oil-grade").value = "SCOOTER";
+  }
+});
+
+// Trigger file picker on drop-zone tap
+$("drop-zone").addEventListener("click", () => {
+  if (isUploading) return;
+  $("oil-file").click();
+});
+
+// Auto-upload immediately when user picks a photo
+$("oil-file").addEventListener("change", async e => {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+
+  const apiKey = getApiKey();
+  if (!apiKey) {
+    alert("कृपया आधी वरच्या बॉक्समध्ये तुमची ImgBB API Key टाकून Save Key दाबा.");
+    $("imgbb-key").focus();
+    e.target.value = "";
+    return;
+  }
+
+  // Show local preview immediately
+  const localUrl = URL.createObjectURL(file);
+  $("oil-preview").src = localUrl;
+  $("upload-placeholder").classList.add("hidden");
+  $("upload-preview-wrap").classList.remove("hidden");
+
+  const statusTitle = $("upload-status-title");
+  statusTitle.className = "text-xs font-extrabold text-amber-400 flex items-center gap-1.5";
+  statusTitle.innerHTML = '<i data-lucide="loader-2" class="w-4 h-4 spin"></i> Uploading to ImgBB...';
+  $("upload-url-text").textContent = file.name;
+  if (window.lucide) lucide.createIcons();
+
+  isUploading = true;
+  $("submit-btn").disabled = true;
+
+  try {
+    const formData = new FormData();
+    formData.append("image", file);
+
+    const res = await fetch(`https://api.imgbb.com/1/upload?key=${encodeURIComponent(apiKey)}`, {
+      method: "POST",
+      body: formData
+    });
+    const json = await res.json();
+
+    if (!res.ok || !json.success || !json.data) {
+      throw new Error((json.error && json.error.message) || "ImgBB upload failed");
+    }
+
+    const uploadedUrl = json.data.display_url || json.data.url;
+    $("oil-image-url").value = uploadedUrl;
+    $("oil-preview").src = uploadedUrl;
+
+    statusTitle.className = "text-xs font-extrabold text-emerald-400 flex items-center gap-1.5";
+    statusTitle.innerHTML = '<i data-lucide="check-circle-2" class="w-4 h-4"></i> Uploaded to ImgBB ✓';
+    $("upload-url-text").textContent = uploadedUrl;
+    if (window.lucide) lucide.createIcons();
+  } catch (err) {
+    console.error("ImgBB upload error:", err);
+    statusTitle.className = "text-xs font-extrabold text-rose-400 flex items-center gap-1.5";
+    statusTitle.innerHTML = '<i data-lucide="alert-circle" class="w-4 h-4"></i> Upload Failed';
+    $("upload-url-text").textContent = err.message;
+    $("oil-image-url").value = "";
+    if (window.lucide) lucide.createIcons();
+    alert("ImgBB Upload Error: " + err.message);
+  } finally {
+    isUploading = false;
+    $("submit-btn").disabled = false;
+    e.target.value = "";
+  }
+});
+
+function resetForm() {
+  $("edit-id").value = "";
+  $("oil-form").reset();
+  $("oil-image-url").value = "";
+  $("upload-placeholder").classList.remove("hidden");
+  $("upload-preview-wrap").classList.add("hidden");
+  $("form-heading").textContent = "Add New Engine Oil";
+  $("cancel-edit-btn").classList.add("hidden");
+  $("submit-btn").innerHTML = '<i data-lucide="plus-circle" class="w-4 h-4"></i><span>SAVE OIL TO CATALOG</span>';
+  if (window.lucide) lucide.createIcons();
+}
+
+$("cancel-edit-btn").addEventListener("click", () => {
+  resetForm();
+  $("form-msg").textContent = "";
+});
+
+// Save or Update Oil in Firestore `offers` collection
+$("oil-form").addEventListener("submit", async e => {
+  e.preventDefault();
+  if (isUploading) return;
+
+  const imageUrl = $("oil-image-url").value.trim();
+  const name = $("oil-name").value.trim();
+  const grade = $("oil-grade").value;
+  const price = Number($("oil-price").value);
+  const bike = $("oil-bike").value.trim();
+  const description = $("oil-desc").value.trim();
+  const editId = $("edit-id").value.trim();
+
+  if (!imageUrl) {
+    alert("Please upload an oil photo first!");
+    return;
+  }
+  if (!name || !Number.isFinite(price) || price <= 0) {
+    alert("Please enter valid Oil Name and Price.");
+    return;
+  }
+
+  $("submit-btn").disabled = true;
+  $("form-msg").style.color = "#34d399";
+  $("form-msg").textContent = editId ? "Updating oil..." : "Saving oil...";
+
+  try {
+    const payload = {
+      name,
+      grade,
+      price,
+      bike,
+      description,
+      image: imageUrl,
+      updatedAt: serverTimestamp()
+    };
+
+    if (editId) {
+      await updateDoc(doc(db, "offers", editId), payload);
+      $("form-msg").textContent = "Oil updated successfully!";
+    } else {
+      payload.createdAt = serverTimestamp();
+      await addDoc(collection(db, "offers"), payload);
+      $("form-msg").textContent = "Oil added & live on Home Page!";
+    }
+
+    resetForm();
+  } catch (err) {
+    console.error("Firestore save error:", err);
+    $("form-msg").style.color = "#f87171";
+    $("form-msg").textContent = "Save failed: " + err.message;
+  } finally {
+    $("submit-btn").disabled = false;
+  }
+});
+
+function esc(v) {
+  return String(v ?? "").replace(/[&<>"']/g, c => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[c]));
+}
+
+function renderList() {
+  const q = $("catalog-search").value.trim().toLowerCase();
+  const listEl = $("oils-list");
+  $("total-oils-badge").textContent = `${oils.length} OILS`;
+
+  const filtered = oils.filter(o =>
+    [o.name, o.grade, o.bike, o.price].join(" ").toLowerCase().includes(q)
+  );
+
+  if (!filtered.length) {
+    listEl.innerHTML = `<div class="panel p-6 text-center text-xs text-white/45">No oils found. Add your first oil above!</div>`;
+    return;
+  }
+
+  listEl.innerHTML = filtered.map(o => `
+    <div class="oil-item">
+      <img src="${esc(o.image)}" alt="${esc(o.name)}" class="oil-thumb"
+        onerror="this.src='https://images.unsplash.com/photo-1635784063388-1ff609731d7d?q=80&w=300&auto=format&fit=crop'">
+      <div class="flex-1 min-w-0">
+        <div class="flex items-center gap-1.5 mb-1">
+          <span class="badge">${esc(o.grade || "ENGINE OIL")}</span>
+          <span class="text-sm font-black text-emerald-400">₹${Number(o.price || 0).toLocaleString("en-IN")}</span>
+        </div>
+        <p class="text-xs font-extrabold text-white break-words">${esc(o.name)}</p>
+        ${o.bike ? `<p class="text-[10px] text-emerald-300/75 truncate mt-0.5">Bikes: ${esc(o.bike)}</p>` : ""}
+        ${o.description ? `<p class="text-[10px] text-white/50 line-clamp-2 mt-0.5">${esc(o.description)}</p>` : ""}
+      </div>
+      <div class="flex flex-col gap-1.5 shrink-0">
+        <button type="button" data-edit="${esc(o.id)}" class="p-2 rounded-xl bg-white/10 text-emerald-300" title="Edit">
+          <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+        </button>
+        <button type="button" data-del="${esc(o.id)}" class="p-2 rounded-xl bg-rose-500/15 text-rose-400" title="Delete">
+          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+        </button>
+      </div>
+    </div>
+  `).join("");
+
+  if (window.lucide) lucide.createIcons();
+}
+
+$("catalog-search").addEventListener("input", renderList);
+
+$("oils-list").addEventListener("click", async e => {
+  const editBtn = e.target.closest("button[data-edit]");
+  if (editBtn) {
+    const item = oils.find(x => x.id === editBtn.dataset.edit);
+    if (!item) return;
+    $("edit-id").value = item.id;
+    $("oil-name").value = item.name || "";
+    $("oil-grade").value = item.grade || "10W-30";
+    $("oil-price").value = item.price || "";
+    $("oil-bike").value = item.bike || "";
+    $("oil-desc").value = item.description || "";
+    $("oil-image-url").value = item.image || "";
+
+    if (item.image) {
+      $("oil-preview").src = item.image;
+      $("upload-placeholder").classList.add("hidden");
+      $("upload-preview-wrap").classList.remove("hidden");
+      const statusTitle = $("upload-status-title");
+      statusTitle.className = "text-xs font-extrabold text-emerald-400 flex items-center gap-1.5";
+      statusTitle.innerHTML = '<i data-lucide="check-circle-2" class="w-4 h-4"></i> Current Photo Ready';
+      $("upload-url-text").textContent = item.image;
+    }
+
+    $("form-heading").textContent = "Edit Engine Oil";
+    $("cancel-edit-btn").classList.remove("hidden");
+    $("submit-btn").innerHTML = '<i data-lucide="save" class="w-4 h-4"></i><span>UPDATE OIL</span>';
+    if (window.lucide) lucide.createIcons();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    return;
+  }
+
+  const delBtn = e.target.closest("button[data-del]");
+  if (delBtn) {
+    const item = oils.find(x => x.id === delBtn.dataset.del);
+    if (!item) return;
+    if (!confirm(`Delete "${item.name}" from catalog?`)) return;
+    try {
+      await deleteDoc(doc(db, "offers", item.id));
+    } catch (err) {
+      alert("Delete failed: " + err.message);
+    }
+  }
+});
+
+// Live Firestore listener on `offers` collection
+onSnapshot(collection(db, "offers"), snap => {
+  oils = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  renderList();
+}, err => {
+  $("oils-list").innerHTML = `<div class="panel p-5 text-center text-xs text-rose-400">Error loading oils: ${esc(err.message)}</div>`;
+});
+
+if (window.lucide) lucide.createIcons();
+</script>
+</body>
+</html>
